@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "declaration": true,
+    "sourceMap": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "@subworkflow/n8n-agents-sdk": [
+        "./src/index.ts"
+      ],
+      "@subworkflow/n8n-agents-sdk/core": [
+        "./src/core.ts"
+      ]
+    }
+  },
+  "include": [
+    "src"
+  ]
+}

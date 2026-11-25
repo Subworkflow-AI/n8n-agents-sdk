@@ -1,0 +1,68 @@
+import { configSchemas, type Features } from './schema/config.js';
+import * as common from './schema/package.js';
+import { packageSchemas } from './schema/package.js';
+
+/** All schemas for one target. A named type, so declaration files refer to it instead of expanding it per target. */
+export type TargetSchemas = typeof common & ReturnType<typeof configSchemas> & ReturnType<typeof packageSchemas>;
+
+export type TargetDefinition = {
+	n8nVersion: string;
+	/** Versions of @n8n/agents and zod bundled in that n8n release. */
+	agents: string;
+	zod: string;
+	features: Features;
+	schema: TargetSchemas;
+};
+
+const target = (n8nVersion: string, agents: string, zod: string, features: Features): TargetDefinition => ({
+	n8nVersion,
+	agents,
+	zod,
+	features,
+	schema: { ...common, ...configSchemas(features), ...packageSchemas(features) },
+});
+
+/**
+ * One entry per n8n version we have verified against. `agents` / `zod` are the versions bundled in that
+ * n8n release: custom tools are described with them locally and run against them in n8n's sandbox.
+ */
+export const TARGETS: Record<'n8n@3.0.1' | 'n8n@3.2.2' | 'n8n@3.4.0', TargetDefinition> = {
+	'n8n@3.0.1': target('3.0.1', '1.0.1', '3.25.76', {
+		webhookChannel: false,
+		toolGuardrails: false,
+		skillDescriptionMax: 512,
+		skillsInPackage: 'agent-file',
+		guardrailScopeOptional: false,
+		legacyGuardrailKinds: true,
+		observationalWindowShares: false,
+	}),
+	'n8n@3.2.2': target('3.2.2', '1.2.1', '3.25.76', {
+		webhookChannel: true,
+		toolGuardrails: true,
+		skillDescriptionMax: 1024,
+		skillsInPackage: 'skill-entries',
+		guardrailScopeOptional: false,
+		legacyGuardrailKinds: true,
+		observationalWindowShares: false,
+	}),
+	// Verified 2026-11-25 on Cloud 3.4.0 (offered as beta). 3.3.0 was never run, so it has no target.
+	'n8n@3.4.0': target('3.4.0', '1.4.0', '3.25.76', {
+		webhookChannel: true,
+		toolGuardrails: true,
+		skillDescriptionMax: 1024,
+		skillsInPackage: 'skill-entries',
+		guardrailScopeOptional: true,
+		legacyGuardrailKinds: false,
+		observationalWindowShares: true,
+	}),
+};
+
+export type Target = keyof typeof TARGETS;
+export const DEFAULT_TARGET: Target = 'n8n@3.2.2';
+
+export function getTarget(target: string): TargetDefinition {
+	if (!(target in TARGETS)) {
+		throw new Error(`Unknown target "${target}". Supported: ${Object.keys(TARGETS).join(', ')}`);
+	}
+	return TARGETS[target as Target];
+}

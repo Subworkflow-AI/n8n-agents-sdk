@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "interactions": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "key": "e5d9c95295b9e1e03289d1d84f6702ebf6d6b738da57f17d4f0bf278eb833920",
+        "body": {
+          "model": "google/gemini-3.1-flash-lite",
+          "messages": [
+            {
+              "role": "system",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Skill loading protocol:\nSkills are optional instruction packs, not execution tools. Use them to get extra guidance only when they are relevant to the user's current request.\n\nAvailable skills:\n- id: \"lead-qualification\"\n  description: \"Score an inbound B2B lead on fit, need and timing, decide whether sales should call, and write a short handover note. Use whenever a new lead, demo request or contact-form enquiry needs qualifying or routing.\"\n\nWhen deciding whether to load a skill:\n- Match the user's request against the skill name and description.\n- If one skill clearly matches, call load_skill once with `{ \"skillId\": \"<id>\" }`, then follow the returned instructions.\n- If a loaded skill references a supporting file, call load_skill with `{ \"skillId\": \"<id>\", \"filePath\": \"<relative path>\" }`.\n- If the relevant skill was already loaded for this request, do not call load_skill again.\n- If no skill clearly matches, do not call load_skill.\n- Do not load a skill just because it is listed here.\n\nYou qualify inbound leads for a B2B automation consultancy. Use the lead-qualification skill for every new lead. When a follow-up deadline is given in working days, use working_days_between."
+                }
+              ]
+            },
+            {
+              "role": "user",
+              "content": "Thanks, that is all for today!"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "working_days_between",
+                "description": "Count working days (Monday to Friday) between two dates, excluding listed holidays. Use for deadlines and SLAs.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "start": {
+                      "type": "string",
+                      "description": "Start date, YYYY-MM-DD (counted)"
+                    },
+                    "end": {
+                      "type": "string",
+                      "description": "End date, YYYY-MM-DD (counted)"
+                    },
+                    "holidays": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "default": [],
+                      "description": "Holiday dates to skip, YYYY-MM-DD"
+                    }
+                  },
+                  "required": [
+                    "start",
+                    "end"
+                  ],
+                  "additionalProperties": false,
+                  "$schema": "http://json-schema.org/draft-07/schema#"
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "load_skill",
+                "description": "Load a skill by skillId or name. Omit filePath to load the main skill instructions; use filePath only for a linked file path returned in linkedFiles.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "skillId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Skill id from the skill catalog."
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Skill name from the skill catalog."
+                    },
+                    "filePath": {
+                      "type": "string",
+                      "description": "Optional linked file path relative to the skill directory."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "$schema": "http://json-schema.org/draft-07/schema#"
+                }
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "stream": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "text/event-stream",
+        "body": "data: {\"id\":\"gen-1794832249-ziOkN5nSkw0CHTeLmanz\",\"object\":\"chat.completion.chunk\",\"created\":1794832249,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"You'\",\"role\":\"assistant\"},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1794832249-ziOkN5nSkw0CHTeLmanz\",\"object\":\"chat.completion.chunk\",\"created\":1794832249,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"re very welcome! If you need anything else, feel free to reach out.\",\"role\":\"assistant\"},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1794832249-ziOkN5nSkw0CHTeLmanz\",\"object\":\"chat.completion.chunk\",\"created\":1794832249,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" Have a great day!\",\"role\":\"assistant\"},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1794832249-ziOkN5nSkw0CHTeLmanz\",\"object\":\"chat.completion.chunk\",\"created\":1794832249,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null,\"reasoning_details\":[{\"type\":\"reasoning.encrypted\",\"data\":\"AY89a1+XmlEnzxK9kgYyjFj+wCHm7NMqSw1dv10JEkoyTETl9nUkWkhlut/WbgBko2CBh6NIDRmnYwsb3d3PA8Wuoko6a0lME5TjAYdamDpkIMglwRF9qyuzOHk=.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9\",\"format\":\"google-gemini-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1794832249-ziOkN5nSkw0CHTeLmanz\",\"object\":\"chat.completion.chunk\",\"created\":1794832249,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null},\"finish_reason\":\"stop\",\"native_finish_reason\":\"STOP\"}]}\n\ndata: {\"id\":\"gen-1794832249-ziOkN5nSkw0CHTeLmanz\",\"object\":\"chat.completion.chunk\",\"created\":1794832249,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"service_tier\":\"default\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\"},\"finish_reason\":\"stop\",\"native_finish_reason\":\"STOP\"}],\"usage\":{\"prompt_tokens\":464,\"completion_tokens\":23,\"total_tokens\":487,\"cost\":0.0001505,\"is_byok\":false,\"prompt_tokens_details\":{\"cached_tokens\":0,\"cache_write_tokens\":0,\"audio_tokens\":0,\"video_tokens\":0},\"cost_details\":{\"upstream_inference_cost\":0.0001505,\"upstream_inference_prompt_cost\":0.000116,\"upstream_inference_completions_cost\":0.0000345},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"image_tokens\":0,\"audio_tokens\":0}}}\n\ndata: [DONE]\n\n"
+      }
+    }
+  ]
+}

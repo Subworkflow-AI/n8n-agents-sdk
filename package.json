@@ -1,0 +1,90 @@
+{
+  "name": "@subworkflow/n8n-agents-sdk",
+  "version": "0.3.0",
+  "description": "Build, validate, package and deploy n8n Agents from source code",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json",
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "default": "./dist/core.js"
+    }
+  },
+  "bin": {
+    "n8n-agents": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit && tsc -p docs/examples",
+    "test": "tsx --test test/*.test.ts",
+    "cli": "tsx src/cli.ts",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test",
+    "clean": "node -e \"require(\\\"node:fs\\\").rmSync(\\\"dist\\\",{recursive:true,force:true})\"",
+    "docs:api": "typedoc",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "npm run docs:api && vitepress build docs",
+    "docs:preview": "vitepress preview docs",
+    "skill:sync": "tsx scripts/sync-skill.mts",
+    "docs:check": "tsx scripts/check-docs-public.mts",
+    "publish:github": "tsx scripts/publish-github.mts"
+  },
+  "peerDependencies": {
+    "zod": "^3.25.0 || ^4.0.0"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.4.0",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.3",
+    "tsx": "^4.20.6"
+  },
+  "devDependencies": {
+    "@n8n/agents": "1.2.1",
+    "@n8n/workflow-sdk": "1.2.1",
+    "@opentelemetry/api": "1.9.1",
+    "@types/node": "24.19.2",
+    "ai": "7.0.173",
+    "miniflare": "4.20260730.0",
+    "typedoc": "0.28.20",
+    "typedoc-plugin-markdown": "4.14.1",
+    "typedoc-vitepress-theme": "1.1.4",
+    "typescript": "5.9.3",
+    "vitepress": "1.6.4",
+    "zod": "3.25.76"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Subworkflow-AI/n8n-agents-sdk.git"
+  },
+  "homepage": "https://subworkflow-ai.github.io/n8n-agents-sdk/",
+  "author": "Subworkflow AI Limited",
+  "bugs": {
+    "url": "https://github.com/Subworkflow-AI/n8n-agents-sdk/issues"
+  },
+  "keywords": [
+    "n8n",
+    "n8n-agents",
+    "ai-agents",
+    "agents",
+    "sdk",
+    "cli"
+  ]
+}

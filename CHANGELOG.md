@@ -1,0 +1,62 @@
+# Changelog
+
+## Unreleased
+
+- **Published on the public npm registry as `@subworkflow/n8n-agents-sdk`.** Builds are still published to GitHub
+  Packages as `@subworkflow-ai/n8n-agents-sdk`, so existing installs keep working. To move to npm, update your
+  imports and `package.json` and remove the `@subworkflow-ai:registry` line from your `.npmrc`. Code from
+  `n8n-agents pull` imports the name of the package you installed.
+- Released under the MIT License.
+
+## 0.3.0
+
+- Target `n8n@3.4.0` (verified on n8n Cloud 3.4.0). Tool guardrails may leave out `stage` and `tools`, the
+  `customRegex` and `customPrompt` guardrails are rejected (3.4.0 removed them), and
+  `memory.observationalMemory.windowShares` is allowed. The default target stays `n8n@3.2.2`.
+- Agents API (n8n 3.3+): `listAgents`, `getAgent`, `createAgent`, `updateAgent` (3.4+) and `deleteAgent`, and the CLI
+  commands `list`, `get <agentId>` and `delete <agentId>`.
+
+- Documentation site (`docs/`, VitePress) with a generated API reference, and a Claude skill in
+  `skills/n8n-agents-sdk`. Every example in the docs is run by the tests.
+- Docs: an Enterprise chapter on deploying agents across dev and prod instances (n8n's Git sync and Promotions
+  don't include agents), with the gaps (no API to delete or list agents) and an FAQ.
+- More types are exported, for options and results you may want to type yourself: `ModelRef`, `VectorStoreInput`,
+  `ChannelType`, `McpAuth`, `McpPermission`, `NodeToolOptions`, `WorkflowToolOptions`, `WorkflowInput`, `ToolFlags`,
+  `CompiledWorkflow`, `WorkflowJson`, `WorkflowSource`, `ExportOptions`, `AgentConfig`, `Integration`,
+  `VectorStore`, `SkillBody`, `TaskBody`, `CustomToolBody`, `Features`, `TarEntry`, and (Node) `CassetteOptions`,
+  `BuiltTool`, `AgentsModule`, `JsonSchema`.
+- `createPackage()` returns `Uint8Array<ArrayBuffer>`, so a package can be a `Response` body without a cast
+  (TypeScript rejected the previous `Uint8Array<ArrayBufferLike>`).
+- `test --cassettes replay` treats an empty `<PROVIDER>_API_KEY` as unset. CI passes a secret that isn't configured
+  as an empty variable, which made replay ask for a key it doesn't need.
+
+## 0.2.2
+
+- `@n8n/agents` and `@n8n/workflow-sdk` are no longer peer dependencies at all. GitHub Packages drops
+  `peerDependenciesMeta` from its registry metadata, so 0.2.1's "optional" peer was still required there and a zod-4
+  install still failed. Node users install them as before (see Install); `/core` needs only zod (3.25 or 4).
+
+## 0.2.1
+
+- `@n8n/agents` is now an optional peer dependency. In 0.2.0 it was required, so installing into a project with
+  zod 4 (e.g. a Worker using Better Auth) failed with ERESOLVE: `@n8n/agents` pins zod 3.25.76. `/core` needs only
+  zod (3.25 or 4). Verified in a zod-4 project: build from memory, validation and `fromPackage` all work.
+
+## 0.2.0
+
+- **`@subworkflow-ai/n8n-agents-sdk/core`**: builders, validation, `.n8np` create/read, editing, the API client and
+  in-memory `pull`, with no Node APIs. Runs in Cloudflare Workers (tested in workerd) and browsers. The main entry
+  is unchanged (core plus the Node extras).
+- **Content from memory**: text inputs accept a string, `Uint8Array`, `ArrayBuffer`, `file(path)` or `base64('…')`
+  (strict UTF-8). `build({ files: memoryFiles({...}) })` serves `file()` / `Skill.fromDir`; `Skill.fromFiles(map)`.
+- Skill references: `.reference('x')` → `references/x.md`; `.txt` references become `.md`.
+- `CustomTool.fromSource({ code, descriptor })` and `n8n-agents describe-tool <tool.ts>`.
+- **`Agent.fromPackage(bytes)`**: load a package, change it (setters, adds, `remove*`, `rename`, `packageAgent`),
+  rebuild; untouched parts are kept exactly. Packages are validated before loading.
+- Schemas import `zod/v3` (peer: zod `^3.25 || ^4`). SHA-256 via `@noble/hashes` (IDs unchanged), gzip via `fflate`.
+- Packages and API calls use `Uint8Array` instead of `Buffer` (a `Buffer` still works as input).
+
+## 0.1.0
+
+First release: builder, validate/build/push/pull, `dev` (mocks, `--remote`, `--sandbox`, MCP, sub-agents,
+approvals, web search, vector stores, budget), `test` (evals, cassettes), n8n 3.0.1 and 3.2.2 targets.

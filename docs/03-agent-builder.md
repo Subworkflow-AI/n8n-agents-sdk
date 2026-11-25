@@ -1,0 +1,100 @@
+# The Agent builder
+
+`new Agent(name)` starts an agent. Every method returns the agent, so calls chain. This page covers the agent's
+own settings. Tools, skills, schedules and sub-agents have their own pages.
+
+<<< @/examples/agent-builder/agent.ts
+
+## Identity
+
+| Method | What it sets |
+|---|---|
+| `.id('SupportTriage001')` | The agent's ID: exactly 16 letters or digits. Default: derived from the name. |
+| `.target('n8n@3.2.2')` | The n8n version to build for. Default: the newest tested version. |
+| `.description(text)` | The description shown in n8n. |
+| `.icon(name, gradient?)` | The icon and its background: `{ from, to }` colours as `#RRGGBB`, optional `angle` (0–359). n8n's default icon is `robot`. |
+| `.availableInMCP()` | Lists the agent on the instance's MCP server. |
+
+## Model and instructions
+
+```ts
+.model('anthropic/claude-sonnet-4-5', AI_GATEWAY)          // n8n Cloud's AI gateway: no credential needed
+.model('anthropic/claude-sonnet-4-5', credential('Anthropic', 'anthropicApi'))
+.instructions('You triage support requests…')               // or file(), bytes, base64(): see Skills and content
+```
+
+The model is `provider/model`. With a credential, n8n uses that provider account; with `AI_GATEWAY` it uses the
+instance's gateway credits.
+
+## How it runs
+
+| Method | Config key | Notes |
+|---|---|---|
+| `.reasoning('low' \| 'medium' \| 'high')` | `config.reasoning` | For models that support reasoning. |
+| `.maxIterations(n)` | `config.maxIterations` | 1–200. Steps per run before it stops. |
+| `.toolCallConcurrency(n)` | `config.toolCallConcurrency` | 1–100. Tool calls run at the same time. |
+| `.promptCaching(true \| options)` | `config.promptCaching` | |
+| `.webSearch(true \| { provider, credential })` | `config.webSearch` | Native search exists for Anthropic and OpenAI models. Others need `provider: 'brave'` or `'searxng'` with a credential, or the run fails. |
+
+## Memory
+
+```ts
+.memory({ observational: true, episodic: { credential: MANAGED, topK: 5 } })
+```
+
+Calling `.memory()` turns on memory stored by n8n. Observational memory comes with it: n8n turns it on whenever
+memory is set, unless you pass `observational: false`. Episodic memory is separate and needs a credential
+(`MANAGED` uses n8n Cloud's). Both take tuning options; see `MemoryOptions` in the [API reference](./api/).
+
+## Limits
+
+```ts
+.budget({ enabled: true, monthlyBudgetUsd: 50, alertThresholdPercent: 80, sessionCostCapUsd: 0.5 })
+```
+
+A run stops before its next model call once the conversation has cost `sessionCostCapUsd`, or the agent has
+spent `monthlyBudgetUsd` this month. It finishes with a guardrail stop (`budget.session` or `budget.monthly`).
+
+`.guardrail({...})` adds a check that runs before or after a tool call (keywords, personal data, secret keys,
+URLs, regular expressions, or an LLM check). Tool guardrails need n8n 3.2 or later. On 3.2.2, n8n checks them
+when you publish but doesn't apply them when the agent runs, so don't rely on them yet.
+
+## What it compiles to
+
+`agent.toConfig()` returns the builder JSON. For the agent above:
+
+```json
+{
+  "name": "Support triage",
+  "model": "anthropic/claude-sonnet-4-5",
+  "instructions": "You triage support requests. Classify each one, then draft a short first reply.",
+  "description": "Sorts incoming support requests and drafts first replies.",
+  "credential": "mh5AsdUzswsD5fkA",
+  "personalisation": { "icon": "robot", "gradient": { "from": "#152DFF", "to": "#7A5CFF", "angle": 135 } },
+  "memory": {
+    "enabled": true,
+    "storage": "n8n",
+    "observationalMemory": { "enabled": true },
+    "episodicMemory": { "enabled": true, "credential": "managed", "topK": 5 }
+  },
+  "config": {
+    "reasoning": "low",
+    "maxIterations": 20,
+    "toolCallConcurrency": 4,
+    "promptCaching": { "enabled": true },
+    "guardrails": {
+      "budget": { "enabled": true, "monthlyBudgetUsd": 50, "alertThresholdPercent": 80, "sessionCostCapUsd": 0.5 }
+    },
+    "webSearch": { "enabled": true, "provider": "auto" }
+  }
+}
+```
+
+`credential` is the ID derived from the credential's type and name. `availableInMCP` isn't in the builder JSON:
+it's stored on the agent, so it only travels in packages.
+
+## Options the SDK doesn't cover
+
+`.raw(config)` merges keys over the generated config (shallow, per key). Use it for options n8n adds before the
+SDK has a method for them. The result is still validated against the target, so a key the target doesn't know is
+reported.

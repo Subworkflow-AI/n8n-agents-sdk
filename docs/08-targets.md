@@ -1,0 +1,55 @@
+# Targets and n8n versions
+
+Agents are in preview, and n8n changes the format between releases. A **target** is one n8n release the SDK has
+been tested against. It decides what's valid, the limits, and how the package is laid out.
+
+| Target | `@n8n/agents` | `zod` | Default |
+|---|---|---|---|
+| `n8n@3.4.0` | 1.4.0 | 3.25.76 | |
+| `n8n@3.2.2` | 1.2.1 | 3.25.76 | yes |
+| `n8n@3.0.1` | 1.0.1 | 3.25.76 | |
+
+Pick it with `.target('n8n@3.4.0')`. Without one, the agent builds for the default. That is still 3.2.2: n8n Cloud
+offers 3.4.0 as a beta, and a package built for 3.2.2 imports into 3.4.0 unless it uses a guardrail 3.4.0 removed.
+There's no 3.3 target: on 3.3.0 we've only checked the agents API read routes (the routes behind `list` and `get`
+return the same shapes as on 3.4.0). For 3.3, use 3.2.2.
+
+## What differs
+
+| | n8n 3.0.1 | n8n 3.2.2 | n8n 3.4.0 |
+|---|---|---|---|
+| Skills in a package | Inside `agent.json`, belonging to the agent | Separate `skills/<name>-<id>/skill.json` files, belonging to the project | as 3.2.2 |
+| Skill names | | Unique in the project (import fails with 422 otherwise) | as 3.2.2 |
+| Skill description | 512 characters | 1024 characters | 1024 characters |
+| Webhook channel | no | yes | yes |
+| Tool guardrails | no | yes (checked on publish, not applied at run time) | yes |
+| Guardrail `stage` and `tools` | | required | optional: leaving them out covers every stage and every tool |
+| `customRegex`, `customPrompt` guardrails | | yes | **removed** (import fails with 400) |
+| `observationalMemory.windowShares` | | no | yes |
+| Agents API (list, get, update, delete) | no | no | yes, see [`list`, `get`, `delete`](./15-cli-reference#list) |
+
+A package built for 3.0.1 that contains skills doesn't import on 3.2.2 (400), and a 3.2.2 package doesn't import on
+3.0.1. Build for the version you import into.
+
+The same agent built for both:
+
+<<< @/examples/targets/compare.ts
+
+```text
+n8n@3.0.1 (@n8n/agents 1.0.1)
+  files: manifest.json, agents/helpdesk-XRKI7Yiy9UpHapdJ/agent.json, agents/helpdesk-XRKI7Yiy9UpHapdJ/agent-metadata.json
+  ✖ error [Help desk] config.integrations.0.type: Invalid discriminator value. Expected 'slack' | 'telegram' | 'linear' | 'discord' | 'whatsapp' | 'teams' | 'n8n_chat'
+n8n@3.2.2 (@n8n/agents 1.2.1)
+  files: manifest.json, agents/helpdesk-XRKI7Yiy9UpHapdJ/agent.json, agents/helpdesk-XRKI7Yiy9UpHapdJ/agent-metadata.json, skills/password-resets-skill_351654679c6a79a7/skill.json
+  valid
+```
+
+## `@n8n/agents` and `zod` versions
+
+Custom tools run inside n8n with the copies of `@n8n/agents` and `zod` that n8n bundles. Locally the SDK reads a
+tool's schemas with whichever copies you've installed. Install the ones in the table so both sides agree.
+
+## Your n8n version isn't listed
+
+Use the closest older target and check the import on a test instance first. A newer n8n usually accepts what an
+older one did, but it may reject or drop options, as 3.2 did with skills inside `agent.json`.

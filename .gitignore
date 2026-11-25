@@ -1,0 +1,13 @@
+.env
+.n8n-agents/
+*.n8np
+dist/
+node_modules/
+test/.tmp-*/
+test/.tmp-pull/
+docs/api/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+test/real-exports
+scripts/private-patterns.local.txt
+CLAUDE.local.md

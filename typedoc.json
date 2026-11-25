@@ -1,0 +1,35 @@
+{
+	"$schema": "https://typedoc.org/schema.json",
+	"entryPoints": [
+		"src/index.ts",
+		"src/core.ts"
+	],
+	"tsconfig": "tsconfig.json",
+	"plugin": [
+		"typedoc-plugin-markdown",
+		"typedoc-vitepress-theme"
+	],
+	"out": "docs/api",
+	"docsRoot": "docs",
+	"readme": "none",
+	"excludePrivate": true,
+	"excludeInternal": true,
+	"hideGenerator": true,
+	"disableSources": true,
+	"intentionallyNotExported": [
+		"common",
+		"configSchemas",
+		"packageSchemas",
+		"toolDescriptor",
+		"Memory",
+		"__object.agentConfig",
+		"__object.integration",
+		"__object.skillBody",
+		"customToolBody",
+		"taskBody",
+		"BuildContext",
+		"NodeJson",
+		"vectorStore"
+	],
+	"treatWarningsAsErrors": true
+}

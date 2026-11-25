@@ -1,0 +1,2 @@
+- Accepted: "You can return it free of charge. We'll email you a label within one working day."
+- Too late: "This order is outside our 30-day returns window, but I've passed it to the team to take a look."
