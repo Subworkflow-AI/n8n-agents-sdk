@@ -4,8 +4,8 @@
 
 - **Published on the public npm registry as `@subworkflow/n8n-agents-sdk`.**
 - Released under the MIT License.
-- Examples and docs use the `n8n@3.4.0` target, with `@n8n/agents` and `@n8n/workflow-sdk` 1.4.0. The default
-  target is still `n8n@3.2.2`.
+- Examples and docs use the `n8n@3.4.0` target, with `@n8n/agents` and `@n8n/workflow-sdk` 1.4.0.
+- **The default target is now `n8n@3.4.0`** (was `n8n@3.2.2`). For an older instance, set `.target(…)`.
 
 ## 0.3.0
 

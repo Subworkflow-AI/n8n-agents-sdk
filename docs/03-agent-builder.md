@@ -10,7 +10,7 @@ own settings. Tools, skills, schedules and sub-agents have their own pages.
 | Method | What it sets |
 |---|---|
 | `.id('SupportTriage001')` | The agent's ID: exactly 16 letters or digits. Default: derived from the name. |
-| `.target('n8n@3.4.0')` | The n8n version to build for. Default: `n8n@3.2.2`. |
+| `.target('n8n@3.4.0')` | The n8n version to build for. Default: the newest tested version. |
 | `.description(text)` | The description shown in n8n. |
 | `.icon(name, gradient?)` | The icon and its background: `{ from, to }` colours as `#RRGGBB`, optional `angle` (0–359). n8n's default icon is `robot`. |
 | `.availableInMCP()` | Lists the agent on the instance's MCP server. |

@@ -5,12 +5,12 @@ been tested against. It decides what's valid, the limits, and how the package is
 
 | Target | `@n8n/agents` | `zod` | Default |
 |---|---|---|---|
-| `n8n@3.4.0` | 1.4.0 | 3.25.76 | |
-| `n8n@3.2.2` | 1.2.1 | 3.25.76 | yes |
+| `n8n@3.4.0` | 1.4.0 | 3.25.76 | yes |
+| `n8n@3.2.2` | 1.2.1 | 3.25.76 | |
 | `n8n@3.0.1` | 1.0.1 | 3.25.76 | |
 
-Pick it with `.target('n8n@3.4.0')`. Without one, the agent builds for the default. That is still 3.2.2: n8n Cloud
-offers 3.4.0 as a beta, and a package built for 3.2.2 imports into 3.4.0 unless it uses a guardrail 3.4.0 removed.
+Pick it with `.target('n8n@3.2.2')`. Without one, the agent builds for the default, 3.4.0. If your instance runs an
+older release, set the target.
 There's no 3.3 target: on 3.3.0 we've only checked the agents API read routes (the routes behind `list` and `get`
 return the same shapes as on 3.4.0). For 3.3, use 3.2.2.
 

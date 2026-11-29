@@ -146,6 +146,7 @@ describe('build', () => {
 		const exportedAgent = Object.entries(exported).find(([p]) => p.endsWith('/agent.json'))![1] as { id: string; name: string; config: { instructions: string; tools: unknown[] } };
 		const pkg = await new Agent(exportedAgent.name)
 			.id(exportedAgent.id)
+			.target('n8n@3.2.2')
 			.model('openai/gpt-5.6-terra', AI_GATEWAY)
 			.instructions(exportedAgent.config.instructions)
 			.tool(workflowTool({ workflow: wf, name: 'shout', description: 'Uppercase some text', inputs: { text: { mode: 'ai', description: 'The text to shout' } } }))

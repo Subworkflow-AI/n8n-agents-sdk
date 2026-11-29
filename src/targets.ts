@@ -58,7 +58,7 @@ export const TARGETS: Record<'n8n@3.0.1' | 'n8n@3.2.2' | 'n8n@3.4.0', TargetDefi
 };
 
 export type Target = keyof typeof TARGETS;
-export const DEFAULT_TARGET: Target = 'n8n@3.2.2';
+export const DEFAULT_TARGET: Target = 'n8n@3.4.0';
 
 export function getTarget(target: string): TargetDefinition {
 	if (!(target in TARGETS)) {

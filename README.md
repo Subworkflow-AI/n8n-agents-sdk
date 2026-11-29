@@ -17,7 +17,7 @@ n8n's public API. You don't need a local copy of n8n.
 
 > [!NOTE]
 > n8n Agents is in preview, and its format changes between n8n releases. The SDK is tested against specific
-> releases (**n8n 3.4.0, 3.2.2 and 3.0.1**; 3.2.2 is the default). See
+> releases (**n8n 3.4.0, 3.2.2 and 3.0.1**; 3.4.0 is the default). See
 > [Targets](https://subworkflow-ai.github.io/n8n-agents-sdk/08-targets). This is an independent project, not
 > affiliated with or endorsed by n8n.
 

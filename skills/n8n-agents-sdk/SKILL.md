@@ -6,7 +6,7 @@ description: Build n8n Agents (the standalone Agents feature, not the AI Agent w
 # @subworkflow/n8n-agents-sdk
 
 Builds **n8n Agents** (n8n's standalone Agents feature) from source: builder → `validate` → `.n8np` package →
-import through n8n's public API. Documented against **0.3** and n8n **3.4.0** (also 3.2.2, the default target, and 3.0.1).
+import through n8n's public API. Documented against **0.3** and n8n **3.4.0** (the default target; also 3.2.2 and 3.0.1).
 Full docs: https://subworkflow-ai.github.io/n8n-agents-sdk/
 
 ## Don't guess the API

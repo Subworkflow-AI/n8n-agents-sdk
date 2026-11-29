@@ -9,7 +9,7 @@ This page takes you from an empty folder to an agent on your n8n instance.
 ## What you need
 
 - **Node.js 24** or later.
-- **An n8n instance with Agents**: n8n 3.0.1 or later. The SDK targets 3.0.1, 3.2.2 (the default) and 3.4.0.
+- **An n8n instance with Agents**: n8n 3.0.1 or later. The SDK targets 3.0.1, 3.2.2 and 3.4.0 (the default).
 - **An [n8n API key](#import-into-n8n)** with the `agent:import` scope, to import agents.
 
 ## Install
