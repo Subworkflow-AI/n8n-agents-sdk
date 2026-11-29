@@ -52,13 +52,20 @@ function asSkillFile(path: string, bytes: Uint8Array): SkillFile {
 	return { path, content: btoa(bin), isBinary: true };
 }
 
-/** Every file below `dir`, except SKILL.md, dot files and Python caches. */
-function walk(files: SourceFiles, dir = ''): string[] {
+/** Names that usually hold keys or passwords. A folder is uploaded whole, so these need an explicit `.file()`. */
+const SECRET_FILE = /\.(pem|key|p12|pfx|jks|keystore)$|^id_(rsa|dsa|ecdsa|ed25519)|^(credentials|secrets?|service[-_]?account[\w-]*)\.(json|ya?ml|env|toml|ini)$/i;
+
+/** Every file below `dir`, except SKILL.md, dot files, `node_modules` and Python caches. */
+function walk(files: SourceFiles, refuse: (path: string, why: string) => void, dir = ''): string[] {
 	return (files.list(dir) ?? []).flatMap((name) => {
-		if (name.startsWith('.') || name === '__pycache__') return [];
+		if (name.startsWith('.') || name === '__pycache__' || name === 'node_modules') return [];
 		const p = dir ? `${dir}/${name}` : name;
-		if (files.list(p)) return walk(files, p);
-		return !dir && name.toLowerCase() === 'skill.md' ? [] : [p];
+		// A link can point anywhere on the machine, and whatever it points at would be uploaded.
+		if (files.isLink?.(p)) return refuse(p, 'is a symbolic link: copy the file into the skill folder'), [];
+		if (files.list(p)) return walk(files, refuse, p);
+		if (!dir && name.toLowerCase() === 'skill.md') return [];
+		if (SECRET_FILE.test(name)) return refuse(p, 'looks like a key or credentials file, so it is not packaged: remove it, or add it on purpose with .file()'), [];
+		return [p];
 	});
 }
 
@@ -172,17 +179,29 @@ export class Skill {
 			description ??= fm.fields.description;
 			instructions ??= fm.body;
 			if (anyFile) {
-				for (const p of walk(files)) {
+				const refuse = (p: string, why: string) => {
+					// A file given with .file() at the same path replaces the folder's one.
+					if (!added.some((a) => a.path === p)) ctx.issue('error', `${p} ${why}`, where);
+				};
+				const found = walk(files, refuse);
+				for (const p of found) {
 					const bytes = files.read(p);
 					if (bytes) references.push(asSkillFile(p, bytes));
 				}
+				const other = found.filter((p) => !p.startsWith('references/'));
+				if (other.length) ctx.issue('info', `uploads ${other.length} file(s) besides references/: ${other.slice(0, 20).join(', ')}${other.length > 20 ? ', …' : ''}`, where);
 			} else {
-				for (const f of files.list('references') ?? []) {
+				for (const f of files.isLink?.('references') ? [] : (files.list('references') ?? [])) {
+					if (files.isLink?.(`references/${f}`)) {
+						ctx.issue('error', `references/${f} is a symbolic link: copy the file into the skill folder`, where);
+						continue;
+					}
 					const bytes = files.read(`references/${f}`);
 					if (!bytes) continue; // a sub-folder
 					if (/\.(md|markdown|txt)$/i.test(f)) references.push({ path: referencePath(f), content: ctx.text(bytes, `${where}/references/${f}`) });
 					else ctx.issue('error', `references/${f}: before n8n 3.4.1, skill references must be text (.md, .markdown or .txt)`, where);
 				}
+				if (files.isLink?.('references')) ctx.issue('error', 'references is a symbolic link: copy the folder into the skill', where);
 				for (const reserved of ['scripts', 'templates', 'assets', 'examples'])
 					if (files.list(reserved)) ctx.issue('error', `${reserved}/ needs n8n 3.4.1 or later`, where);
 			}

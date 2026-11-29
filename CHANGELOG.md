@@ -10,6 +10,8 @@
     folder's `.txt` references keep their names instead of becoming `.md`, and files are sorted by path.
   - `publishAgent`, `unpublishAgent`, `archiveAgent`, `unarchiveAgent`, and the CLI commands `publish`, `unpublish`,
     `archive` and `unarchive`.
+- Two different packaged workflows under one ID are now an error, including a guardrail or review workflow clashing
+  with a tool's. A skill folder's symbolic links and key-like files are errors instead of being uploaded.
 - **Published on the public npm registry as `@subworkflow/n8n-agents-sdk`.**
 - Released under the MIT License.
 - Examples and docs use the `n8n@3.4.1` target, with `@n8n/agents` and `@n8n/workflow-sdk` 1.4.1. The default target

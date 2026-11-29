@@ -27,6 +27,8 @@ export function packageEntries(pkg: CompiledPackage): TarEntry[] {
 	for (const a of pkg.agents)
 		for (const wf of a.workflows) {
 			const entry = workflows.get(wf.id) ?? { wf, usedBy: [] };
+			// The same workflow used twice is published if any use asks for it.
+			if (wf.published && !entry.wf.published) entry.wf = { ...entry.wf, published: true };
 			if (!entry.usedBy.some((u) => u.id === a.id)) entry.usedBy.push({ kind: 'agent', id: a.id });
 			workflows.set(wf.id, entry);
 			for (const ref of wf.credentials.values()) useCred(ref, { kind: 'workflow', id: wf.id });

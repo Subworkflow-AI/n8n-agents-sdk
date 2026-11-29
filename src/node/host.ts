@@ -2,7 +2,7 @@
  * The Node host: builds read files from disk by default, and custom tool files are run once (tsx + @n8n/agents) to
  * read their descriptors. Imported by the main entry; the /core entry never loads this.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -25,6 +25,7 @@ export function nodeFiles(baseDir: string = process.cwd()): SourceFiles {
 			return existsSync(d) && statSync(d).isDirectory() ? readdirSync(d).sort() : undefined;
 		},
 		diskPath: abs,
+		isLink: (p) => lstatSync(abs(p), { throwIfNoEntry: false })?.isSymbolicLink() ?? false,
 	};
 }
 

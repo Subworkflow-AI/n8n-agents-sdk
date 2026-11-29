@@ -1,6 +1,6 @@
 // n8n 3.4.1: workflow guardrails, approval routes, human review, skill files and the agent lifecycle routes.
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -77,6 +77,21 @@ describe('n8n@3.4.1: workflow guardrails and approval routes', () => {
 		assert.ok(errs.some((m) => /only runs before/.test(m)), errs.join('\n'));
 	});
 
+	it('rejects another workflow under the check workflow\'s ID, instead of dropping the check', async () => {
+		const impostor = flow('check', 'Not the check', 'n8n-nodes-base.executeWorkflowTrigger', ['text']);
+		const clash = base().tool(workflowTool({ workflow: impostor, name: 'other' })).guardrail({ kind: 'workflow', id: 'check1', workflow: check });
+		assert.ok((await messages(clash)).some((m) => /two different workflows/.test(m)));
+		const edited = Agent.fromPackage(createPackage(await guarded().build())).tool(workflowTool({ workflow: impostor, name: 'other' }));
+		assert.ok((await messages(edited)).some((m) => /would replace a different workflow/.test(m)));
+	});
+
+	it('publishes a workflow used twice if either use asks', async () => {
+		const pkg = await base().tool(workflowTool({ workflow: check, name: 'run_check' })).guardrail({ kind: 'workflow', id: 'c', workflow: check, publish: true }).build();
+		assert.deepEqual(validatePackage(pkg).filter((i) => i.level === 'error'), []);
+		const meta = Object.entries(readPackage(createPackage(pkg))).find(([p]) => p.startsWith('workflows/check') && p.endsWith('metadata.json'))![1] as { publishedVersionId: string | null };
+		assert.ok(meta.publishedVersionId);
+	});
+
 	it('fromPackage keeps the check workflow', async () => {
 		const again = await Agent.fromPackage(createPackage(await guarded().build())).build({ files: memoryFiles({}) });
 		assert.equal(again.agents[0]!.workflows.length, 2);
@@ -142,6 +157,25 @@ describe('n8n@3.4.1: skill files', () => {
 	it('older targets still refuse them', async () => {
 		const errs = validatePackage(await withSkill('n8n@3.4.0').build({ files })).filter((i) => i.level === 'error');
 		assert.ok(errs.some((i) => /scripts\/ needs n8n 3\.4\.1/.test(i.message)));
+	});
+
+	it('refuses symbolic links and key files in a folder, and skips node_modules', async () => {
+		const dir = path.join(work, 'linked');
+		mkdirSync(path.join(dir, 'skill/node_modules'), { recursive: true });
+		mkdirSync(path.join(dir, 'skill/references'));
+		writeFileSync(path.join(dir, 'outside.txt'), 'not part of the skill');
+		writeFileSync(path.join(dir, 'skill/SKILL.md'), '---\nname: linked\ndescription: d\n---\n\nbody');
+		writeFileSync(path.join(dir, 'skill/server.pem'), 'x');
+		writeFileSync(path.join(dir, 'skill/node_modules/dep.js'), 'x');
+		symlinkSync(path.join(dir, 'outside.txt'), path.join(dir, 'skill/notes.txt'));
+		symlinkSync(path.join(dir, 'outside.txt'), path.join(dir, 'skill/references/notes.md'));
+		for (const target of ['n8n@3.4.1', 'n8n@3.4.0'] as const) {
+			const pkg = await withSkill(target).build({ baseDir: dir });
+			const errs = validatePackage(pkg).filter((i) => i.level === 'error').map((i) => i.message);
+			assert.ok(errs.some((m) => /symbolic link/.test(m)), `${target}: ${errs.join('; ')}`);
+			if (target === 'n8n@3.4.1') assert.ok(errs.some((m) => /server\.pem looks like/.test(m)));
+			assert.equal(Object.values(pkg.agents[0]!.skills)[0]!.references, undefined, `${target}: nothing uploaded`);
+		}
 	});
 
 	it('rejects paths that leave the skill', async () => {

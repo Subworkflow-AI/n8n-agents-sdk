@@ -12,6 +12,8 @@ export interface SourceFiles {
 	list(dir: string): string[] | undefined;
 	/** The absolute disk path of a file, when the files are on disk (Node uses it to run custom tools). */
 	diskPath?(path: string): string;
+	/** True for a symbolic link (disk sources only). */
+	isLink?(path: string): boolean;
 }
 
 export type FileBytes = string | Uint8Array | ArrayBuffer | Base64;
@@ -58,6 +60,7 @@ export function subFiles(files: SourceFiles, dir: string): SourceFiles {
 	return {
 		read: (p) => files.read(joinPath(dir, p)),
 		list: (d) => files.list(joinPath(dir, d)),
+		...(files.isLink && { isLink: (p: string) => files.isLink!(joinPath(dir, p)) }),
 		...(files.diskPath && { diskPath: (p: string) => files.diskPath!(joinPath(dir, p)) }),
 	};
 }

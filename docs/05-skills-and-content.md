@@ -29,7 +29,9 @@ skills/returns/
 
 `SKILL.md` needs frontmatter with `name` and `description`. Its body becomes the instructions. On n8n 3.4.1 every
 other file in the folder goes with the skill, at the same path: Markdown, scripts, templates, images. Files that
-aren't UTF-8 text are stored as binary. Dot files and `__pycache__` are left out. n8n stores scripts as files; a run
+aren't UTF-8 text are stored as binary. Dot files, `node_modules` and `__pycache__` are left out. A symbolic link, or a file that looks like it holds keys
+(`*.pem`, `*.key`, `id_rsa`, `credentials.json` and the like), is an error rather than an upload; `validate` also lists
+the files it will upload from outside `references/`. n8n stores scripts as files; a run
 reads text files only, and the model never receives a binary one (*read from n8n's source*).
 
 Before 3.4.1, a skill can only carry Markdown under `references/` (`.txt` files become `.md`), and the SDK reports

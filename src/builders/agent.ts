@@ -442,7 +442,9 @@ export class Agent {
 		}
 		const packaged = (source: WorkflowSource, publish: boolean | undefined, trigger?: string) => {
 			const compiled = compileWorkflow(source, ctx, { publish, trigger });
-			if (!workflows.some((w) => w.id === compiled.id)) workflows.push(compiled);
+			// Always kept, even with an ID already packaged: validatePackage rejects two different bodies under one ID.
+			// Dropping one would let another workflow stand in for a check or a review.
+			workflows.push(compiled);
 			return compiled;
 		};
 		const guardrails = this.guardrails.map((g): ToolGuardrail => {
@@ -533,6 +535,11 @@ export class Agent {
 		const toolIds = new Set((c.tools ?? []).flatMap((t) => (t.type === 'custom' ? [t.id] : [])));
 		const skillIds = new Set((c.skills ?? []).map((s) => s.id));
 		const taskIds = new Set((c.tasks ?? []).map((t) => t.id));
+		// A newly added workflow must not take over the ID of a different one that a kept tool, check or review uses.
+		const keptRefs = new Set(workflowIdsIn({ tools: keep(base.config.tools, (t) => r.tools.has(toolName(t))), config: base.config.config, hitlConfigurations: base.config.hitlConfigurations }));
+		for (const n of fresh.workflows)
+			if (keptRefs.has(n.id) && base.workflows.some((w) => w.id === n.id && JSON.stringify(w.body) !== JSON.stringify(n.body)))
+				issues.push({ level: 'error', agent: c.name, path: `workflows.${n.name}`, message: `this would replace a different workflow with the same ID ${n.id}, which the agent still uses: give it a different workflow-sdk id` });
 		if (f.hitlConfigurations) c.hitlConfigurations = [...(c.hitlConfigurations ?? []), ...f.hitlConfigurations];
 		const workflowIds = new Set(workflowIdsIn(c));
 		const usedCreds = new Set(credentialIdsIn(c).map((x) => x.id));
