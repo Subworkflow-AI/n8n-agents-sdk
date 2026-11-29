@@ -30,7 +30,8 @@ export default defineConfig({
 	// Project Pages URL: https://subworkflow-ai.github.io/n8n-agents-sdk/. Set DOCS_BASE=/ for a custom domain.
 	base: process.env.DOCS_BASE ?? '/n8n-agents-sdk/',
 	cleanUrls: true,
-	lastUpdated: false, // the repo is private: no history or edit links on the public site
+	// Off: CI checks out one commit, so every page would show the same date.
+	lastUpdated: false,
 	srcExclude: ['examples/**'],
 	// Dead links fail the build. DOCS_DRAFT=1 allows them while chapters are still being written.
 	ignoreDeadLinks: !!process.env.DOCS_DRAFT,
@@ -41,6 +42,10 @@ export default defineConfig({
 			md.renderer.rules.code_inline = (tokens, idx, options, env, self) => inline(tokens, idx, options, env, self).replace(/^<code/, '<code v-pre');
 		},
 	},
+	// The API pages are generated from the source by TypeDoc: there's no page to edit.
+	transformPageData(pageData) {
+		if (pageData.relativePath.startsWith('api/')) pageData.frontmatter.editLink = false;
+	},
 	head: [['link', { rel: 'icon', href: `${process.env.DOCS_BASE ?? '/n8n-agents-sdk/'}favicon.svg` }]],
 	themeConfig: {
 		nav: [
@@ -49,6 +54,15 @@ export default defineConfig({
 			{ text: `v${pkg.version}`, items: [{ text: 'Changelog', link: '/changelog' }] },
 		],
 		sidebar: [{ text: 'Guide', items: chapters() }, ...(api.length ? [{ text: 'API reference', collapsed: true, items: api }] : [])],
+		socialLinks: [
+			{ icon: 'github', link: 'https://github.com/Subworkflow-AI/n8n-agents-sdk' },
+			{ icon: 'npm', link: 'https://www.npmjs.com/package/@subworkflow/n8n-agents-sdk' },
+		],
+		editLink: {
+			// The changelog page only includes CHANGELOG.md at the repo root.
+			pattern: ({ filePath }) => `https://github.com/Subworkflow-AI/n8n-agents-sdk/edit/main/${filePath === 'changelog.md' ? 'CHANGELOG.md' : `docs/${filePath}`}`,
+			text: 'Edit this page on GitHub',
+		},
 		search: { provider: 'local' },
 		outline: { level: [2, 3] },
 		footer: {
