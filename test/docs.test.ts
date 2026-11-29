@@ -9,6 +9,10 @@ import { after, describe, it } from 'node:test';
 
 import { createPackage, readPackage, validatePackage } from '../src/index.js';
 
+// The examples and CLI run as child processes and their output is matched as text. In an interactive terminal (an
+// `npm publish` by hand, say) the environment asks for colour, which would put escape codes in it.
+process.env.FORCE_COLOR = '0';
+
 const root = path.resolve(import.meta.dirname, '..');
 const examples = path.join(root, 'docs/examples');
 const tsx = path.join(root, 'node_modules/.bin/tsx');
