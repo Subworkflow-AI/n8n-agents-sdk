@@ -41,7 +41,8 @@ environment (for example `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`). A cheap mod
 | Approvals | Asked in the terminal: `? approve … [y/N]`. `--approve yes` or `no` answers for you |
 | Web search | The provider's own (Anthropic, OpenAI), else Brave (`BRAVE_API_KEY`) or SearXNG (`SEARXNG_URL`) |
 | Budget | Enforced: a stopped run shows `⛔ stopped by guardrail: budget.session` |
-| Tool guardrails | Listed, not applied (n8n 3.2.2 doesn't apply them either) |
+| Tool guardrails, `workflow` ones included | Listed, not applied |
+| Approval routes and human review | Not applied: only `requireApproval` asks |
 | Channels | Not run: use the terminal |
 
 ## Mocks

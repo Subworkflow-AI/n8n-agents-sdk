@@ -24,6 +24,16 @@ export default new Agent('Shop assistant')
 	.budget({ enabled: true, sessionCostCapUsd: 0.5 });
 ```
 
+## n8n 3.4.1 options
+
+```ts
+agent
+	.tool(nodeTool({ …, requireApproval: true, approvalRoute: { type: 'conversation' } }))
+	.guardrail({ kind: 'workflow', id: 'policy', workflow: checkWorkflow, publish: true })
+	.humanReview({ id: 'review_lead', name: 'Lead', method: 'workflow', workflow: decisionWorkflow }) // off by default in n8n
+	.skill(new Skill('report').description('…').instructions('…').file('scripts/totals.py', file('./totals.py')));
+```
+
 ## Commands
 
 ```sh
@@ -35,6 +45,8 @@ npx n8n-agents inspect file.n8np
 npx n8n-agents dev agent.ts --model openrouter/google/gemini-3.1-flash-lite [-m "hi"] [--sandbox] [--remote]
 npx n8n-agents test agent.ts --model … [--cassettes record | replay | auto]
 npx n8n-agents describe-tool tools/x.ts
+npx n8n-agents list | get <agentId> | delete <agentId>                    # n8n 3.3+
+npx n8n-agents publish | unpublish | archive | unarchive <agentId>        # n8n 3.4.1+
 ```
 
 ## From code

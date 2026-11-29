@@ -18,6 +18,7 @@ modules, one per entry point:
 | Pass content | `file`, `base64`, `memoryFiles` |
 | Check and package | `validatePackage`, `hasErrors`, `formatIssues`, `createPackage`, `readPackage` |
 | Talk to n8n | `importPackage`, `exportPackage`, `instanceFromEnv`, `N8nApiError` |
+| Manage agents on n8n | `listAgents`, `getAgent`, `createAgent`, `updateAgent`, `publishAgent`, `unpublishAgent`, `archiveAgent`, `unarchiveAgent`, `deleteAgent` |
 | Turn a package into source | `pullPackage`, `writePulled` |
 | Change a package | `Agent.fromPackage` |
 | Pick an n8n version | `TARGETS`, `DEFAULT_TARGET`, `getTarget` |

@@ -95,7 +95,7 @@ Wrote 4 file(s) to shop/:
 - **Credentials become `credential(name, type)`**, which is what push matches on.
 - **Options without a builder method go into `.raw({...})`**, so the rebuilt agent matches what you pulled.
 
-The test suite pulls real exports from n8n 3.0.1, 3.2.2 and 3.4.0, and each one rebuilds to the same configuration.
+The test suite pulls real exports from n8n 3.0.1, 3.2.2, 3.4.0 and 3.4.1, and each one rebuilds to the same configuration.
 
 `pull` is also the quickest way to get node tool parameters right: set the tool up in the n8n builder, then pull.
 

@@ -7,7 +7,7 @@ Build [n8n Agents](https://docs.n8n.io/build/build-and-manage-agents) from sourc
 TypeScript, validate it against the n8n version you deploy to, package it as an `.n8np` file and import it through
 n8n's public API. You don't need a local copy of n8n.
 
-- **A fluent builder** for agents, custom, node and workflow tools, MCP servers, skills, schedules, channels and sub-agents
+- **A fluent builder** for agents, custom, node and workflow tools, MCP servers, skills, schedules, channels, sub-agents and guardrails
 - **Validation before import**, so problems show up in your editor or CI instead of in n8n
 - **Push and pull** through n8n's public API, with IDs derived from names so a re-push updates the same agent
 - **Local runs and evals**: chat with an agent on your machine, write eval cases, and record model calls to replay in CI
