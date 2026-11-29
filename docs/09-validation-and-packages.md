@@ -73,7 +73,7 @@ npx n8n-agents inspect shouter.n8np
 ```
 
 ```text
-Package from n8n 3.2.2; checking against n8n@3.2.2
+Package from n8n 3.4.0; checking against n8n@3.4.0
   manifest.json
   agents/shouter-Z99Am4YFFwgxIlyU/agent.json
   agents/shouter-Z99Am4YFFwgxIlyU/agent-metadata.json

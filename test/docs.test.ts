@@ -43,16 +43,16 @@ const cli = (...args: string[]) =>
 describe('docs: 01 getting started', () => {
 	it('n8n-agents validate and push --dry-run accept agent.ts', () => {
 		const agent = 'docs/examples/getting-started/agent.ts';
-		assert.match(cli('validate', agent), /^Valid for n8n@3\.2\.2:\n {2}Front desk \([A-Za-z0-9]{16}\): 0 custom tool/);
+		assert.match(cli('validate', agent), /^Valid for n8n@3\.4\.0:\n {2}Front desk \([A-Za-z0-9]{16}\): 0 custom tool/);
 		assert.match(cli('push', agent, '--dry-run'), /Dry run: package is \d+ bytes, not imported\./);
 	});
 
 	it('build.ts writes a valid package for the Front desk agent', () => {
 		const { stdout, cwd } = run('getting-started/build.ts');
-		assert.match(stdout, /^Built Front desk \([A-Za-z0-9]{16}\) for n8n@3\.2\.2$/m);
+		assert.match(stdout, /^Built Front desk \([A-Za-z0-9]{16}\) for n8n@3\.4\.0$/m);
 		const files = readPackage(readFileSync(path.join(cwd, 'front-desk.n8np')));
 		const manifest = files['manifest.json'] as { sourceN8nVersion: string; agents: { target: string }[] };
-		assert.equal(manifest.sourceN8nVersion, '3.2.2');
+		assert.equal(manifest.sourceN8nVersion, '3.4.0');
 		const agent = files[`${manifest.agents[0]!.target}/agent.json`] as { config: { instructions: string } };
 		assert.match(agent.config.instructions, /opening hours/);
 	});
@@ -191,6 +191,7 @@ describe('docs: 08 targets', () => {
 		const { stdout } = run('targets/compare.ts');
 		assert.match(stdout, /n8n@3\.0\.1 \(@n8n\/agents 1\.0\.1\)\n {2}files: manifest\.json, agents\/helpdesk-\w+\/agent\.json, agents\/helpdesk-\w+\/agent-metadata\.json\n {2}✖ error \[Help desk\] config\.integrations\.0\.type: Invalid discriminator value/);
 		assert.match(stdout, /n8n@3\.2\.2 \(@n8n\/agents 1\.2\.1\)\n {2}files: .*skills\/password-resets-skill_[0-9a-f]{16}\/skill\.json\n {2}valid/);
+		assert.match(stdout, /n8n@3\.4\.0 \(@n8n\/agents 1\.4\.0\)\n {2}files: .*skill\.json\n {2}valid/);
 	});
 });
 
@@ -204,7 +205,7 @@ describe('docs: 09 validation and packages', () => {
 	it('n8n-agents inspect lists a package and validates it', () => {
 		const out = path.join(work, 'shouter.n8np');
 		cli('build', 'docs/examples/workflows/agent.ts', '-o', out);
-		assert.match(cli('inspect', out), /^Package from n8n 3\.2\.2; checking against n8n@3\.2\.2\n {2}manifest\.json\n[\s\S]*workflows\/shout-cHw58fqFePdWn9AN\/workflow\.json[\s\S]*Valid package\./);
+		assert.match(cli('inspect', out), /^Package from n8n 3\.4\.0; checking against n8n@3\.4\.0\n {2}manifest\.json\n[\s\S]*workflows\/shout-cHw58fqFePdWn9AN\/workflow\.json[\s\S]*Valid package\./);
 	});
 });
 

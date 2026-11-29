@@ -47,8 +47,8 @@ npx n8n-agents test agent.ts --model openrouter/google/gemini-3.1-flash-lite --c
 Lead qualifier: 4 case(s)
 ✔ counts working days with the tool (0.2 s, $0 replayed, tools: working_days_between, 2 replayed / 0 recorded)
 ✔ does not invent a deadline tool call for small talk (0.3 s, $0 replayed, tools: none, 1 replayed / 0 recorded)
-✔ remembers the lead across turns (1.1 s, $0 replayed, tools: load_skill, 3 replayed / 0 recorded)
-✔ routes a strong inbound lead to sales (2.1 s, $0 replayed, tools: load_skill, 3 replayed / 0 recorded)
+✔ remembers the lead across turns (0.5 s, $0 replayed, tools: load_skill, load_skill, 4 replayed / 0 recorded)
+✔ routes a strong inbound lead to sales (0.8 s, $0 replayed, tools: load_skill, load_skill, 4 replayed / 0 recorded)
 
 4 passed, 0 failed on openrouter/google/gemini-3.1-flash-lite (judge: openrouter/google/gemini-3.1-flash-lite), $0.0000 spent
 ```

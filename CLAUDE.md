@@ -19,9 +19,7 @@ Fluent builder → validate → `.n8np` → n8n public API import, for n8n Agent
 - Anything that reads a package (`pull`, `fromPackage`) validates it first: packages can be hostile.
 - `npm test` must pass; `npx tsc --noEmit` must be clean. Commit only when the test command exits 0.
 - **Releases:** bump `version` and add the CHANGELOG entry, then `npm publish` (public npm registry,
-  `@subworkflow/n8n-agents-sdk`; `prepublishOnly` type-checks, builds and tests), then `npm run publish:github` with a
-  `write:packages` `GITHUB_TOKEN` (GitHub Packages, same build as `@subworkflow-ai/n8n-agents-sdk`). MIT licensed:
-  keep `LICENSE` and the `license` field.
+  `@subworkflow/n8n-agents-sdk`; `prepublishOnly` type-checks, builds and tests). MIT licensed: keep `LICENSE` and the `license` field.
 - **Docs** (`docs/`, VitePress, for GitHub Pages via `.github/workflows/docs.yml`, manual only for now). The site and
   the repo are public: write for outside readers. Every code sample is a file in `docs/examples/` included with
   `<<< @/…`, and `test/docs.test.ts` runs it and checks what the page claims. Push/pull examples run against a fetch

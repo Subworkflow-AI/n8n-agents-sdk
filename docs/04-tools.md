@@ -21,7 +21,7 @@ n8n runs custom tools in a sandbox, so the file must follow its rules. `validate
 - **No Node APIs.** `process`, `Buffer` and `node:` modules aren't there (a warning).
 - **Short.** Each call has 5 seconds and 32 MB.
 
-Match `@n8n/agents` and `zod` to the versions your n8n bundles (n8n 3.2.2: `@n8n/agents` 1.2.1 and
+Match `@n8n/agents` and `zod` to the versions your n8n bundles (n8n 3.4.0: `@n8n/agents` 1.4.0 and
 `zod` 3.25.76) so the schemas the SDK reads are the ones n8n sees.
 
 `n8n-agents dev --sandbox` runs your tools under the same rules on your machine. See

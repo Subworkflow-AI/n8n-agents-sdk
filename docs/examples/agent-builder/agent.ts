@@ -4,7 +4,7 @@ const anthropic = credential('Anthropic', 'anthropicApi');
 
 export default new Agent('Support triage')
 	.id('SupportTriage001')
-	.target('n8n@3.2.2')
+	.target('n8n@3.4.0')
 	.description('Sorts incoming support requests and drafts first replies.')
 	.icon('robot', { from: '#152DFF', to: '#7A5CFF', angle: 135 })
 	.model('anthropic/claude-sonnet-4-5', anthropic)

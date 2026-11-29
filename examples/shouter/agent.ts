@@ -4,6 +4,7 @@ import shoutWorkflow from './shout-workflow.ts';
 
 export default new Agent('Shouter')
 	.id('ShouterExample01')
+	.target('n8n@3.4.0')
 	.model('openai/gpt-5.6-terra', AI_GATEWAY)
 	.instructions('When the user asks you to shout something, use the shout tool and reply with its result.')
 	.tool(

@@ -15,10 +15,10 @@ This page takes you from an empty folder to an agent on your n8n instance.
 ## Install
 
 Install the SDK from npm, with the versions of `@n8n/agents` and `zod` that your n8n release bundles. For
-n8n 3.2.2:
+n8n 3.4.0:
 
 ```sh
-npm i -D @subworkflow/n8n-agents-sdk @n8n/agents@1.2.1 zod@3.25.76 tsx
+npm i -D @subworkflow/n8n-agents-sdk @n8n/agents@1.4.0 zod@3.25.76 tsx
 ```
 
 `@n8n/agents` and `zod` are only needed for the Node features (the CLI, custom tool files, local runs and evals).
@@ -37,7 +37,7 @@ next to it:
 
 :::
 
-- `.target('n8n@3.2.2')` picks the n8n version to build for. It decides which options exist and how the package
+- `.target('n8n@3.4.0')` picks the n8n version to build for. It decides which options exist and how the package
   is laid out. See [Targets and n8n versions](./08-targets).
 - `.model(id, AI_GATEWAY)` uses the model through n8n's AI gateway, so no model credential is needed.
 - `file('./instructions.md')` is read when the agent is built, relative to the agent's folder.
@@ -49,7 +49,7 @@ npx n8n-agents validate agent.ts
 ```
 
 ```text
-Valid for n8n@3.2.2:
+Valid for n8n@3.4.0:
   Front desk (X3mvZUEWRTgPYsYi): 0 custom tool(s), 0 skill(s), 0 schedule(s), 0 workflow(s), 0 credential(s)
 ```
 

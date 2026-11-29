@@ -31,7 +31,7 @@ return the same shapes as on 3.4.0). For 3.3, use 3.2.2.
 A package built for 3.0.1 that contains skills doesn't import on 3.2.2 (400), and a 3.2.2 package doesn't import on
 3.0.1. Build for the version you import into.
 
-The same agent built for both:
+The same agent built for each:
 
 <<< @/examples/targets/compare.ts
 
@@ -40,6 +40,9 @@ n8n@3.0.1 (@n8n/agents 1.0.1)
   files: manifest.json, agents/helpdesk-XRKI7Yiy9UpHapdJ/agent.json, agents/helpdesk-XRKI7Yiy9UpHapdJ/agent-metadata.json
   ✖ error [Help desk] config.integrations.0.type: Invalid discriminator value. Expected 'slack' | 'telegram' | 'linear' | 'discord' | 'whatsapp' | 'teams' | 'n8n_chat'
 n8n@3.2.2 (@n8n/agents 1.2.1)
+  files: manifest.json, agents/helpdesk-XRKI7Yiy9UpHapdJ/agent.json, agents/helpdesk-XRKI7Yiy9UpHapdJ/agent-metadata.json, skills/password-resets-skill_351654679c6a79a7/skill.json
+  valid
+n8n@3.4.0 (@n8n/agents 1.4.0)
   files: manifest.json, agents/helpdesk-XRKI7Yiy9UpHapdJ/agent.json, agents/helpdesk-XRKI7Yiy9UpHapdJ/agent-metadata.json, skills/password-resets-skill_351654679c6a79a7/skill.json
   valid
 ```

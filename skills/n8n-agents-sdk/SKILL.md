@@ -6,7 +6,7 @@ description: Build n8n Agents (the standalone Agents feature, not the AI Agent w
 # @subworkflow/n8n-agents-sdk
 
 Builds **n8n Agents** (n8n's standalone Agents feature) from source: builder → `validate` → `.n8np` package →
-import through n8n's public API. Documented against **0.3** and n8n **3.2.2** (the default target; also 3.4.0 and 3.0.1).
+import through n8n's public API. Documented against **0.3** and n8n **3.4.0** (also 3.2.2, the default target, and 3.0.1).
 Full docs: https://subworkflow-ai.github.io/n8n-agents-sdk/
 
 ## Don't guess the API
@@ -24,8 +24,8 @@ Full docs: https://subworkflow-ai.github.io/n8n-agents-sdk/
 ## Procedure
 
 1. **Check the version**: `npm ls @subworkflow/n8n-agents-sdk @n8n/agents zod`. Pin `@n8n/agents` and `zod` to
-   what the target n8n bundles (3.2.2: `@n8n/agents@1.2.1`, `zod@3.25.76`).
-2. **Set the target** to the n8n version the agent will be imported into: `.target('n8n@3.2.2')`.
+   what the target n8n bundles (3.4.0: `@n8n/agents@1.4.0`, `zod@3.25.76`).
+2. **Set the target** to the n8n version the agent will be imported into: `.target('n8n@3.4.0')`.
 3. **Never invent node tool `parameters`.** The SDK can't check them; n8n does on import. Get them by setting the
    tool up in the n8n builder and running `npx n8n-agents pull <agentId>`.
 4. **Validate before handing anything over**: `npx n8n-agents validate agent.ts` (add `--strict` to fail on
@@ -46,7 +46,7 @@ const stockChecker = new Agent('Stock checker')
 	.instructions('Answer questions about stock levels. Say "unknown" if you are not sure.');
 
 export default new Agent('Shop assistant')
-	.target('n8n@3.2.2')
+	.target('n8n@3.4.0')
 	.model('anthropic/claude-sonnet-4-5', AI_GATEWAY)
 	.instructions('Help customers with orders. Use order_total for prices. Ask the stock checker about availability.')
 	// A custom tool: TypeScript in a file, run by n8n in its sandbox

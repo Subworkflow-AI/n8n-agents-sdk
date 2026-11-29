@@ -5,7 +5,7 @@ export default defineEvals({
 		{
 			name: 'routes a strong inbound lead to sales',
 			input: 'New lead: Priya at Acme Logistics (120 staff, UK) filled the demo form asking to automate invoice processing this quarter. Qualify her.',
-			contains: ['sales'],
+			contains: [/Route: Hot/],
 			criteria: 'Gives a clear routing decision for the lead and a short handover note a salesperson could act on.',
 		},
 		{

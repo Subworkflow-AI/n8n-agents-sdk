@@ -8,7 +8,7 @@
 import { Agent, AI_GATEWAY, Channel, credential, customTool, file, mcp, nodeTool, skill, Task, workflowTool } from '@subworkflow/n8n-agents-sdk';
 
 export default new Agent('Shop assistant')
-	.target('n8n@3.2.2')
+	.target('n8n@3.4.0')
 	.model('anthropic/claude-sonnet-4-5', AI_GATEWAY)           // or credential('Anthropic', 'anthropicApi')
 	.instructions(file('./instructions.md'))
 	.tool(customTool('./tools/order-total.ts'))

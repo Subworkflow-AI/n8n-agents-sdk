@@ -4,7 +4,7 @@ import { Agent, AI_GATEWAY, base64, file, Skill, skill } from '@subworkflow/n8n-
 const toneGuide = base64('VXNlIHRoZSBjdXN0b21lcidzIGZpcnN0IG5hbWUuIE5vIGV4Y2xhbWF0aW9uIG1hcmtzLg==');
 
 export default new Agent('Customer care')
-	.target('n8n@3.2.2')
+	.target('n8n@3.4.0')
 	.model('anthropic/claude-sonnet-4-5', AI_GATEWAY)
 	.instructions('You help customers with their orders. Use your skills when they apply.')
 	// 1. A skill folder: SKILL.md with name + description frontmatter, and references/

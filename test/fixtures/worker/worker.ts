@@ -25,7 +25,7 @@ export default {
 				const files = memoryFiles({ 'instructions.md': body.instructions });
 				const pkg = await new Agent('Lead qualifier')
 					.id('LeadQualifier001')
-					.target('n8n@3.2.2')
+					.target('n8n@3.4.0')
 					.model('openai/gpt-5.6-terra', AI_GATEWAY)
 					.instructions(file('instructions.md'))
 					.tool(CustomTool.fromSource(body.tool))

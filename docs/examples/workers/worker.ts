@@ -10,7 +10,7 @@ export default {
 		const form = (await request.json()) as Form;
 
 		const agent = new Agent(form.name)
-			.target('n8n@3.2.2')
+			.target('n8n@3.4.0')
 			.model('anthropic/claude-sonnet-4-5', AI_GATEWAY)
 			.instructions(form.instructions)
 			.tool(CustomTool.fromSource(orderTotal as { code: string; descriptor: ToolDescriptor }));

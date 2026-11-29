@@ -11,7 +11,7 @@ and the SDK packages it with the agent, so one import creates or updates both.
 
 :::
 
-Install `@n8n/workflow-sdk` at the version your n8n bundles (n8n 3.2.2: `1.2.1`).
+Install `@n8n/workflow-sdk` at the version your n8n bundles (n8n 3.4.0: `1.4.0`).
 
 ## What the SDK does with the workflow
 

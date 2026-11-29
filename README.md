@@ -26,8 +26,8 @@ n8n's public API. You don't need a local copy of n8n.
 Requires Node.js 24 or later.
 
 ```sh
-# Node (CLI, custom tool files, local runs and evals), with the @n8n/agents and zod versions n8n 3.2.2 bundles
-npm i -D @subworkflow/n8n-agents-sdk @n8n/agents@1.2.1 zod@3.25.76 tsx
+# Node (CLI, custom tool files, local runs and evals), with the @n8n/agents and zod versions n8n 3.4.0 bundles
+npm i -D @subworkflow/n8n-agents-sdk @n8n/agents@1.4.0 zod@3.25.76 tsx
 
 # Cloudflare Workers or browsers (the /core entry): zod 3.25 or 4 only
 npm i @subworkflow/n8n-agents-sdk zod
@@ -43,7 +43,7 @@ npm i @subworkflow/n8n-agents-sdk zod
 import { Agent, AI_GATEWAY, customTool, file, skill, Task } from '@subworkflow/n8n-agents-sdk';
 
 export default new Agent('Lead qualifier')
-	.target('n8n@3.2.2')
+	.target('n8n@3.4.0')
 	.model('anthropic/claude-sonnet-4-5', AI_GATEWAY)
 	.instructions(file('./instructions.md'))
 	.tool(customTool('./tools/working-days-between.ts')) // export default new Tool(...) from @n8n/agents

@@ -2,11 +2,10 @@
 
 ## Unreleased
 
-- **Published on the public npm registry as `@subworkflow/n8n-agents-sdk`.** Builds are still published to GitHub
-  Packages as `@subworkflow-ai/n8n-agents-sdk`, so existing installs keep working. To move to npm, update your
-  imports and `package.json` and remove the `@subworkflow-ai:registry` line from your `.npmrc`. Code from
-  `n8n-agents pull` imports the name of the package you installed.
+- **Published on the public npm registry as `@subworkflow/n8n-agents-sdk`.**
 - Released under the MIT License.
+- Examples and docs use the `n8n@3.4.0` target, with `@n8n/agents` and `@n8n/workflow-sdk` 1.4.0. The default
+  target is still `n8n@3.2.2`.
 
 ## 0.3.0
 
@@ -32,8 +31,8 @@
 
 ## 0.2.2
 
-- `@n8n/agents` and `@n8n/workflow-sdk` are no longer peer dependencies at all. GitHub Packages drops
-  `peerDependenciesMeta` from its registry metadata, so 0.2.1's "optional" peer was still required there and a zod-4
+- `@n8n/agents` and `@n8n/workflow-sdk` are no longer peer dependencies at all. Some registries drop
+  `peerDependenciesMeta` from their metadata, so 0.2.1's "optional" peer was still required there and a zod-4
   install still failed. Node users install them as before (see Install); `/core` needs only zod (3.25 or 4).
 
 ## 0.2.1
@@ -44,7 +43,7 @@
 
 ## 0.2.0
 
-- **`@subworkflow-ai/n8n-agents-sdk/core`**: builders, validation, `.n8np` create/read, editing, the API client and
+- **`@subworkflow/n8n-agents-sdk/core`**: builders, validation, `.n8np` create/read, editing, the API client and
   in-memory `pull`, with no Node APIs. Runs in Cloudflare Workers (tested in workerd) and browsers. The main entry
   is unchanged (core plus the Node extras).
 - **Content from memory**: text inputs accept a string, `Uint8Array`, `ArrayBuffer`, `file(path)` or `base64('…')`

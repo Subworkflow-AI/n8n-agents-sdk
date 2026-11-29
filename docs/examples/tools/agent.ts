@@ -8,7 +8,7 @@ const stockChecker = new Agent('Stock checker')
 	.instructions('Answer questions about stock levels. Say "unknown" if you are not sure.');
 
 export default new Agent('Shop assistant')
-	.target('n8n@3.2.2')
+	.target('n8n@3.4.0')
 	.model('anthropic/claude-sonnet-4-5', AI_GATEWAY)
 	.instructions('Help customers with orders. Use order_total for prices. Ask the stock checker about availability.')
 	// A custom tool: TypeScript in a file, run by n8n in its sandbox
