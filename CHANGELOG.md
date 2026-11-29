@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - **Target `n8n@3.4.1`** (verified on n8n Cloud 3.4.1), now the default:
   - `workflow` tool guardrails: `.guardrail({ kind: 'workflow', id, workflow })` packages the check workflow.
@@ -14,6 +14,7 @@
   with a tool's. A skill folder's symbolic links and key-like files are errors instead of being uploaded.
 - **Published on the public npm registry as `@subworkflow/n8n-agents-sdk`.**
 - Released under the MIT License.
+- The package no longer ships source maps, which pointed at sources it doesn't include.
 - Examples and docs use the `n8n@3.4.1` target, with `@n8n/agents` and `@n8n/workflow-sdk` 1.4.1. The default target
   moved from `n8n@3.2.2`: for an older instance, set `.target(…)`.
 

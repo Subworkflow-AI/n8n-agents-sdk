@@ -1,1 +1,1 @@
-{ "extends": "./tsconfig.json", "exclude": ["test", "examples"] }
+{ "extends": "./tsconfig.json", "compilerOptions": { "sourceMap": false }, "exclude": ["test", "examples"] }
