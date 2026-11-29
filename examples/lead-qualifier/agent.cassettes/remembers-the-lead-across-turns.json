@@ -5,7 +5,7 @@
       "request": {
         "method": "POST",
         "url": "https://openrouter.ai/api/v1/chat/completions",
-        "key": "e1205f381df4cf9bd8e8141538fae9214d98abd0a8deb3ea44850921957f5715",
+        "key": "53225262351319c14266986f308a1dde590a43ca93575dd01aa67fd837c676e3",
         "body": {
           "model": "google/gemini-3.1-flash-lite",
           "messages": [
@@ -62,7 +62,7 @@
               "type": "function",
               "function": {
                 "name": "load_skill",
-                "description": "Load a skill by skillId or name. Omit filePath to load the main skill instructions; use filePath only for a linked file path returned in linkedFiles.",
+                "description": "Load a skill by skillId or name. Omit filePath to load the main skill instructions; use filePath only for a linked file path returned in linkedFiles. A long linked file comes in parts: pass the offset from the truncation note to read the next part.",
                 "parameters": {
                   "type": "object",
                   "properties": {
@@ -79,6 +79,11 @@
                     "filePath": {
                       "type": "string",
                       "description": "Optional linked file path relative to the skill directory."
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Byte offset into a linked file. Pass the offset from a truncation note to read the next part."
                     }
                   },
                   "additionalProperties": false,
@@ -94,14 +99,14 @@
       "response": {
         "status": 200,
         "contentType": "text/event-stream",
-        "body": "data: {\"id\":\"gen-1795969681-BdjlDgrZCsx4oQCWfLBt\",\"object\":\"chat.completion.chunk\",\"created\":1795969681,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null,\"reasoning_details\":[{\"type\":\"reasoning.encrypted\",\"data\":\"AY89a1/lTRGA/NIrvQ0Md0G01LTjpcub2RKmWqRoDSfVFV4+kPedKpD/2VkIYtfC8Bj1KsVOL6h40d5di9/ZzXOAEBICwT8rsqP51PMmhRhc6gB8Acn0z3FD0Q5z6uwZSkw2zJPZsUFOSWz4otPWFgMjiR1l0o+UulJelWgvfvi4x5Wj.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9\",\"format\":\"google-gemini-v1\",\"id\":\"call_18023647032235859036\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795969681-BdjlDgrZCsx4oQCWfLBt\",\"object\":\"chat.completion.chunk\",\"created\":1795969681,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":null,\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_18023647032235859036\",\"type\":\"function\",\"function\":{\"name\":\"load_skill\",\"arguments\":\"\"}}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795969681-BdjlDgrZCsx4oQCWfLBt\",\"object\":\"chat.completion.chunk\",\"created\":1795969681,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":null,\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"skillId\\\":\\\"lead-qualification\\\"}\"}}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795969681-BdjlDgrZCsx4oQCWfLBt\",\"object\":\"chat.completion.chunk\",\"created\":1795969681,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null},\"finish_reason\":\"tool_calls\",\"native_finish_reason\":\"STOP\"}]}\n\ndata: {\"id\":\"gen-1795969681-BdjlDgrZCsx4oQCWfLBt\",\"object\":\"chat.completion.chunk\",\"created\":1795969681,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"service_tier\":\"default\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\"},\"finish_reason\":\"tool_calls\",\"native_finish_reason\":\"STOP\"}],\"usage\":{\"prompt_tokens\":444,\"completion_tokens\":19,\"total_tokens\":463,\"cost\":0.0001395,\"is_byok\":false,\"prompt_tokens_details\":{\"cached_tokens\":0,\"cache_write_tokens\":0,\"audio_tokens\":0,\"video_tokens\":0},\"cost_details\":{\"upstream_inference_cost\":0.0001395,\"upstream_inference_prompt_cost\":0.000111,\"upstream_inference_completions_cost\":0.0000285},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"image_tokens\":0,\"audio_tokens\":0}}}\n\ndata: [DONE]\n\n"
+        "body": "data: {\"id\":\"gen-1795973965-4IZWkCCvYgmOFElLmOkb\",\"object\":\"chat.completion.chunk\",\"created\":1795973965,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null,\"reasoning_details\":[{\"type\":\"reasoning.encrypted\",\"data\":\"AY89a18w+ckXCdLc2VM6VPYT7sPwJ0fB+l2om2oywYdHNTsxTsPwtZOadeYcHR83hnrdUIWFmVjkjggJFRzHATCVHX/E/6q4um3w+cOKlxEjVzmuK7rnaqeuSXHbhnsFHOZ8SLqj385AwPH5E0eagNSpFlqIKPop9C5TEgQtHtYSItbp.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9\",\"format\":\"google-gemini-v1\",\"id\":\"call_12633208384321736012\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795973965-4IZWkCCvYgmOFElLmOkb\",\"object\":\"chat.completion.chunk\",\"created\":1795973965,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":null,\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_12633208384321736012\",\"type\":\"function\",\"function\":{\"name\":\"load_skill\",\"arguments\":\"\"}}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795973965-4IZWkCCvYgmOFElLmOkb\",\"object\":\"chat.completion.chunk\",\"created\":1795973965,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":null,\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"skillId\\\":\\\"lead-qualification\\\"}\"}}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795973965-4IZWkCCvYgmOFElLmOkb\",\"object\":\"chat.completion.chunk\",\"created\":1795973965,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null},\"finish_reason\":\"tool_calls\",\"native_finish_reason\":\"STOP\"}]}\n\ndata: {\"id\":\"gen-1795973965-4IZWkCCvYgmOFElLmOkb\",\"object\":\"chat.completion.chunk\",\"created\":1795973965,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"service_tier\":\"default\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\"},\"finish_reason\":\"tool_calls\",\"native_finish_reason\":\"STOP\"}],\"usage\":{\"prompt_tokens\":491,\"completion_tokens\":19,\"total_tokens\":510,\"cost\":0.00015125,\"is_byok\":false,\"prompt_tokens_details\":{\"cached_tokens\":0,\"cache_write_tokens\":0,\"audio_tokens\":0,\"video_tokens\":0},\"cost_details\":{\"upstream_inference_cost\":0.00015125,\"upstream_inference_prompt_cost\":0.00012275,\"upstream_inference_completions_cost\":0.0000285},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"image_tokens\":0,\"audio_tokens\":0}}}\n\ndata: [DONE]\n\n"
       }
     },
     {
       "request": {
         "method": "POST",
         "url": "https://openrouter.ai/api/v1/chat/completions",
-        "key": "e4dea01dbcaebafdc72fa7968a0a0340e4ececa41b36472db1edf5e2f62f5738",
+        "key": "17c8d157a2cd60cbf9fb15bfd2a3d864277f418c81e404698eda604c38b50531",
         "body": {
           "model": "google/gemini-3.1-flash-lite",
           "messages": [
@@ -123,7 +128,7 @@
               "content": null,
               "tool_calls": [
                 {
-                  "id": "call_18023647032235859036",
+                  "id": "call_12633208384321736012",
                   "type": "function",
                   "function": {
                     "name": "load_skill",
@@ -134,8 +139,8 @@
               "reasoning_details": [
                 {
                   "type": "reasoning.encrypted",
-                  "data": "AY89a1/lTRGA/NIrvQ0Md0G01LTjpcub2RKmWqRoDSfVFV4+kPedKpD/2VkIYtfC8Bj1KsVOL6h40d5di9/ZzXOAEBICwT8rsqP51PMmhRhc6gB8Acn0z3FD0Q5z6uwZSkw2zJPZsUFOSWz4otPWFgMjiR1l0o+UulJelWgvfvi4x5Wj.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9",
-                  "id": "call_18023647032235859036",
+                  "data": "AY89a18w+ckXCdLc2VM6VPYT7sPwJ0fB+l2om2oywYdHNTsxTsPwtZOadeYcHR83hnrdUIWFmVjkjggJFRzHATCVHX/E/6q4um3w+cOKlxEjVzmuK7rnaqeuSXHbhnsFHOZ8SLqj385AwPH5E0eagNSpFlqIKPop9C5TEgQtHtYSItbp.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9",
+                  "id": "call_12633208384321736012",
                   "format": "google-gemini-v1",
                   "index": 0
                 }
@@ -143,7 +148,7 @@
             },
             {
               "role": "tool",
-              "tool_call_id": "call_18023647032235859036",
+              "tool_call_id": "call_12633208384321736012",
               "content": [
                 {
                   "type": "text",
@@ -192,7 +197,7 @@
               "type": "function",
               "function": {
                 "name": "load_skill",
-                "description": "Load a skill by skillId or name. Omit filePath to load the main skill instructions; use filePath only for a linked file path returned in linkedFiles.",
+                "description": "Load a skill by skillId or name. Omit filePath to load the main skill instructions; use filePath only for a linked file path returned in linkedFiles. A long linked file comes in parts: pass the offset from the truncation note to read the next part.",
                 "parameters": {
                   "type": "object",
                   "properties": {
@@ -209,6 +214,11 @@
                     "filePath": {
                       "type": "string",
                       "description": "Optional linked file path relative to the skill directory."
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Byte offset into a linked file. Pass the offset from a truncation note to read the next part."
                     }
                   },
                   "additionalProperties": false,
@@ -224,14 +234,14 @@
       "response": {
         "status": 200,
         "contentType": "text/event-stream",
-        "body": "data: {\"id\":\"gen-1795969682-f4YznYnguALjZZY8DVqi\",\"object\":\"chat.completion.chunk\",\"created\":1795969682,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null,\"reasoning_details\":[{\"type\":\"reasoning.encrypted\",\"data\":\"AY89a1/kx+fYe3CnbyqBNObwIRYPSyJ4uyC+nqO23var3KdkjEsjc1j5x7QrzsithfOaFzupy4wV+DnbFWyhin0zmVxV4iGmu+mR5baPlrlhjrvaKLRrYDsCW4o2QvaQ5KEfJ64UWYa9IpxSICXb8XX35SRUpR7s7r8Up5NkILjwku8c.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9\",\"format\":\"google-gemini-v1\",\"id\":\"call_12964929786991165081\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795969682-f4YznYnguALjZZY8DVqi\",\"object\":\"chat.completion.chunk\",\"created\":1795969682,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":null,\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_12964929786991165081\",\"type\":\"function\",\"function\":{\"name\":\"load_skill\",\"arguments\":\"\"}}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795969682-f4YznYnguALjZZY8DVqi\",\"object\":\"chat.completion.chunk\",\"created\":1795969682,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":null,\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"filePath\\\":\\\"references/scoring-rubric.md\\\",\\\"skillId\\\":\\\"lead-qualification\\\"}\"}}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795969682-f4YznYnguALjZZY8DVqi\",\"object\":\"chat.completion.chunk\",\"created\":1795969682,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null},\"finish_reason\":\"tool_calls\",\"native_finish_reason\":\"STOP\"}]}\n\ndata: {\"id\":\"gen-1795969682-f4YznYnguALjZZY8DVqi\",\"object\":\"chat.completion.chunk\",\"created\":1795969682,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"service_tier\":\"default\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\"},\"finish_reason\":\"tool_calls\",\"native_finish_reason\":\"STOP\"}],\"usage\":{\"prompt_tokens\":1051,\"completion_tokens\":32,\"total_tokens\":1083,\"cost\":0.00031075,\"is_byok\":false,\"prompt_tokens_details\":{\"cached_tokens\":0,\"cache_write_tokens\":0,\"audio_tokens\":0,\"video_tokens\":0},\"cost_details\":{\"upstream_inference_cost\":0.00031075,\"upstream_inference_prompt_cost\":0.00026275,\"upstream_inference_completions_cost\":0.000048},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"image_tokens\":0,\"audio_tokens\":0}}}\n\ndata: [DONE]\n\n"
+        "body": "data: {\"id\":\"gen-1795973966-Fwu0OHOUZeG9uKcMKtXc\",\"object\":\"chat.completion.chunk\",\"created\":1795973966,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null,\"reasoning_details\":[{\"type\":\"reasoning.encrypted\",\"data\":\"AY89a19tToZengWbb6++6yiZ/2uJYICpKBwJUg3Igo09P7HWPq4WCj1vLvVwbqAWl/txJQSvwXVlDWV9DXPLZXEWZKA39NXl3sPLtIrIuDOfLQPt3VQdZVmsGrCv0lK8EcFye2kTyBe1e/7eJd56t+pmKx8+A/i8uNydjoZCxMI276Tf.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9\",\"format\":\"google-gemini-v1\",\"id\":\"call_15647178835009981235\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795973966-Fwu0OHOUZeG9uKcMKtXc\",\"object\":\"chat.completion.chunk\",\"created\":1795973966,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":null,\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"id\":\"call_15647178835009981235\",\"type\":\"function\",\"function\":{\"name\":\"load_skill\",\"arguments\":\"\"}}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795973966-Fwu0OHOUZeG9uKcMKtXc\",\"object\":\"chat.completion.chunk\",\"created\":1795973966,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":null,\"role\":\"assistant\",\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"filePath\\\":\\\"references/scoring-rubric.md\\\",\\\"skillId\\\":\\\"lead-qualification\\\"}\"}}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795973966-Fwu0OHOUZeG9uKcMKtXc\",\"object\":\"chat.completion.chunk\",\"created\":1795973966,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null},\"finish_reason\":\"tool_calls\",\"native_finish_reason\":\"STOP\"}]}\n\ndata: {\"id\":\"gen-1795973966-Fwu0OHOUZeG9uKcMKtXc\",\"object\":\"chat.completion.chunk\",\"created\":1795973966,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"service_tier\":\"default\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\"},\"finish_reason\":\"tool_calls\",\"native_finish_reason\":\"STOP\"}],\"usage\":{\"prompt_tokens\":1098,\"completion_tokens\":32,\"total_tokens\":1130,\"cost\":0.0003225,\"is_byok\":false,\"prompt_tokens_details\":{\"cached_tokens\":0,\"cache_write_tokens\":0,\"audio_tokens\":0,\"video_tokens\":0},\"cost_details\":{\"upstream_inference_cost\":0.0003225,\"upstream_inference_prompt_cost\":0.0002745,\"upstream_inference_completions_cost\":0.000048},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"image_tokens\":0,\"audio_tokens\":0}}}\n\ndata: [DONE]\n\n"
       }
     },
     {
       "request": {
         "method": "POST",
         "url": "https://openrouter.ai/api/v1/chat/completions",
-        "key": "4898d19812f97b49b792da5a9e559838cd11c575b8b822469e4e97d9573238de",
+        "key": "4ae2112a01319a598e090cf39df4135e628b48dbdef96292f53fcd868d3c44bb",
         "body": {
           "model": "google/gemini-3.1-flash-lite",
           "messages": [
@@ -253,7 +263,7 @@
               "content": null,
               "tool_calls": [
                 {
-                  "id": "call_18023647032235859036",
+                  "id": "call_12633208384321736012",
                   "type": "function",
                   "function": {
                     "name": "load_skill",
@@ -264,8 +274,8 @@
               "reasoning_details": [
                 {
                   "type": "reasoning.encrypted",
-                  "data": "AY89a1/lTRGA/NIrvQ0Md0G01LTjpcub2RKmWqRoDSfVFV4+kPedKpD/2VkIYtfC8Bj1KsVOL6h40d5di9/ZzXOAEBICwT8rsqP51PMmhRhc6gB8Acn0z3FD0Q5z6uwZSkw2zJPZsUFOSWz4otPWFgMjiR1l0o+UulJelWgvfvi4x5Wj.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9",
-                  "id": "call_18023647032235859036",
+                  "data": "AY89a18w+ckXCdLc2VM6VPYT7sPwJ0fB+l2om2oywYdHNTsxTsPwtZOadeYcHR83hnrdUIWFmVjkjggJFRzHATCVHX/E/6q4um3w+cOKlxEjVzmuK7rnaqeuSXHbhnsFHOZ8SLqj385AwPH5E0eagNSpFlqIKPop9C5TEgQtHtYSItbp.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9",
+                  "id": "call_12633208384321736012",
                   "format": "google-gemini-v1",
                   "index": 0
                 }
@@ -273,7 +283,7 @@
             },
             {
               "role": "tool",
-              "tool_call_id": "call_18023647032235859036",
+              "tool_call_id": "call_12633208384321736012",
               "content": [
                 {
                   "type": "text",
@@ -287,7 +297,7 @@
               "content": null,
               "tool_calls": [
                 {
-                  "id": "call_12964929786991165081",
+                  "id": "call_15647178835009981235",
                   "type": "function",
                   "function": {
                     "name": "load_skill",
@@ -298,8 +308,8 @@
               "reasoning_details": [
                 {
                   "type": "reasoning.encrypted",
-                  "data": "AY89a1/kx+fYe3CnbyqBNObwIRYPSyJ4uyC+nqO23var3KdkjEsjc1j5x7QrzsithfOaFzupy4wV+DnbFWyhin0zmVxV4iGmu+mR5baPlrlhjrvaKLRrYDsCW4o2QvaQ5KEfJ64UWYa9IpxSICXb8XX35SRUpR7s7r8Up5NkILjwku8c.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9",
-                  "id": "call_12964929786991165081",
+                  "data": "AY89a19tToZengWbb6++6yiZ/2uJYICpKBwJUg3Igo09P7HWPq4WCj1vLvVwbqAWl/txJQSvwXVlDWV9DXPLZXEWZKA39NXl3sPLtIrIuDOfLQPt3VQdZVmsGrCv0lK8EcFye2kTyBe1e/7eJd56t+pmKx8+A/i8uNydjoZCxMI276Tf.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9",
+                  "id": "call_15647178835009981235",
                   "format": "google-gemini-v1",
                   "index": 0
                 }
@@ -307,7 +317,7 @@
             },
             {
               "role": "tool",
-              "tool_call_id": "call_12964929786991165081",
+              "tool_call_id": "call_15647178835009981235",
               "content": "{\"ok\":true,\"success\":true,\"skillId\":\"lead-qualification\",\"name\":\"lead-qualification\",\"hash\":\"c9afd7e0d6b2\",\"category\":null,\"filePath\":\"references/scoring-rubric.md\",\"content\":\"# Scoring rubric\\n\\nAdjust the \\\"Fit\\\" examples to your own ideal customer before using this skill.\\n\\n## Fit (0–3)\\n\\n- **3:** Matches the ideal customer on industry, size and role (e.g. operations or IT lead at a 20–500 person company).\\n- **2:** Matches on two of industry, size, role.\\n- **1:** Matches on one; or a very small business with a clear budget.\\n- **0:** No match, or can't tell.\\n\\n## Need (0–3)\\n\\n- **3:** Describes a specific problem we solve, with consequences (\\\"we lose leads because nobody replies for two days\\\").\\n- **2:** Names a problem area we cover, without specifics.\\n- **1:** General interest (\\\"looking into automation\\\").\\n- **0:** No need stated, or a need we don't serve.\\n\\n## Timing (0–3)\\n\\n- **3:** A date, deadline or event (\\\"before our January launch\\\", \\\"this quarter\\\").\\n- **2:** Active project or evaluating vendors now.\\n- **1:** \\\"Sometime this year\\\", researching.\\n- **0:** No timing, or explicitly \\\"not now\\\".\\n\",\"bytes\":935,\"sha256\":\"fca27f1acfe0220a3c4460bef3d672d2e7db1199cf854cc3bb19d4ab0ff6c3f9\"}",
               "name": "load_skill"
             }
@@ -351,7 +361,7 @@
               "type": "function",
               "function": {
                 "name": "load_skill",
-                "description": "Load a skill by skillId or name. Omit filePath to load the main skill instructions; use filePath only for a linked file path returned in linkedFiles.",
+                "description": "Load a skill by skillId or name. Omit filePath to load the main skill instructions; use filePath only for a linked file path returned in linkedFiles. A long linked file comes in parts: pass the offset from the truncation note to read the next part.",
                 "parameters": {
                   "type": "object",
                   "properties": {
@@ -368,6 +378,11 @@
                     "filePath": {
                       "type": "string",
                       "description": "Optional linked file path relative to the skill directory."
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Byte offset into a linked file. Pass the offset from a truncation note to read the next part."
                     }
                   },
                   "additionalProperties": false,
@@ -383,14 +398,14 @@
       "response": {
         "status": 200,
         "contentType": "text/event-stream",
-        "body": "data: {\"id\":\"gen-1795969683-rNlGUN7a7ADMSt5xn17r\",\"object\":\"chat.completion.chunk\",\"created\":1795969683,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"I'\",\"role\":\"assistant\"},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795969683-rNlGUN7a7ADMSt5xn17r\",\"object\":\"chat.completion.chunk\",\"created\":1795969683,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"ve loaded the lead qualification framework. Could you please provide the details of Tomasz's enquiry\",\"role\":\"assistant\"},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795969683-rNlGUN7a7ADMSt5xn17r\",\"object\":\"chat.completion.chunk\",\"created\":1795969683,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" (e.g., the message he sent, his job title, or any specific pain points he mentioned) so I can score\",\"role\":\"assistant\"},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795969683-rNlGUN7a7ADMSt5xn17r\",\"object\":\"chat.completion.chunk\",\"created\":1795969683,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" and route this lead for you?\",\"role\":\"assistant\"},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795969683-rNlGUN7a7ADMSt5xn17r\",\"object\":\"chat.completion.chunk\",\"created\":1795969683,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null,\"reasoning_details\":[{\"type\":\"reasoning.encrypted\",\"data\":\"AY89a19zpjvPHZuGzKjMEQfYe2YjYqzm8vyP7Z9XyJi96lw7c7OkK8oRXGZV71tFXP+pSclxoHjuv3g5Ai6AcysSYIz/pZL+wGT1qEdtvN4Cv7Nkj3zqbDIW7t3BnZYjkDfnCLH1uqj8wS+E4M3sayRhkAltwkH14tqeuetiwYFRmqLV.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9\",\"format\":\"google-gemini-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795969683-rNlGUN7a7ADMSt5xn17r\",\"object\":\"chat.completion.chunk\",\"created\":1795969683,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null},\"finish_reason\":\"stop\",\"native_finish_reason\":\"STOP\"}]}\n\ndata: {\"id\":\"gen-1795969683-rNlGUN7a7ADMSt5xn17r\",\"object\":\"chat.completion.chunk\",\"created\":1795969683,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"service_tier\":\"default\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\"},\"finish_reason\":\"stop\",\"native_finish_reason\":\"STOP\"}],\"usage\":{\"prompt_tokens\":1435,\"completion_tokens\":53,\"total_tokens\":1488,\"cost\":0.00043825,\"is_byok\":false,\"prompt_tokens_details\":{\"cached_tokens\":0,\"cache_write_tokens\":0,\"audio_tokens\":0,\"video_tokens\":0},\"cost_details\":{\"upstream_inference_cost\":0.00043825,\"upstream_inference_prompt_cost\":0.00035875,\"upstream_inference_completions_cost\":0.0000795},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"image_tokens\":0,\"audio_tokens\":0}}}\n\ndata: [DONE]\n\n"
+        "body": "data: {\"id\":\"gen-1795973966-Q0tkmrfgUzxh9vZJuhJI\",\"object\":\"chat.completion.chunk\",\"created\":1795973966,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"I\",\"role\":\"assistant\"},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795973966-Q0tkmrfgUzxh9vZJuhJI\",\"object\":\"chat.completion.chunk\",\"created\":1795973966,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"'ve loaded the qualification tools. To help me qualify Tomasz from Brightwave, could you please provide\",\"role\":\"assistant\"},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795973966-Q0tkmrfgUzxh9vZJuhJI\",\"object\":\"chat.completion.chunk\",\"created\":1795973966,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" any additional details you have, such as:\\n\\n*   The message or form content they submitted.\\n*   Their job title.\",\"role\":\"assistant\"},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795973966-Q0tkmrfgUzxh9vZJuhJI\",\"object\":\"chat.completion.chunk\",\"created\":1795973966,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\\n*   The company size or location.\\n*   Any specific problems or timelines they mentioned.\",\"role\":\"assistant\"},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795973966-Q0tkmrfgUzxh9vZJuhJI\",\"object\":\"chat.completion.chunk\",\"created\":1795973966,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null,\"reasoning_details\":[{\"type\":\"reasoning.encrypted\",\"data\":\"AY89a1+thSvM9LD1AoDlg50GoOlAv/DtyqfzJvizb2Ib0wQsiCeIgCyjYvZMlSLJGCGdi3KIZNceo+iL9gn2Da2JNB2810ehdFEJ+1y75eo7TeM69RHz6VLPAUVrxkMI5k9nDnbTHO2PkXtTx5hsRTL+rnSaxmYDM+Z9NBQt9Tq+raF4.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9\",\"format\":\"google-gemini-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795973966-Q0tkmrfgUzxh9vZJuhJI\",\"object\":\"chat.completion.chunk\",\"created\":1795973966,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null},\"finish_reason\":\"stop\",\"native_finish_reason\":\"STOP\"}]}\n\ndata: {\"id\":\"gen-1795973966-Q0tkmrfgUzxh9vZJuhJI\",\"object\":\"chat.completion.chunk\",\"created\":1795973966,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"service_tier\":\"default\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\"},\"finish_reason\":\"stop\",\"native_finish_reason\":\"STOP\"}],\"usage\":{\"prompt_tokens\":1482,\"completion_tokens\":68,\"total_tokens\":1550,\"cost\":0.0004725,\"is_byok\":false,\"prompt_tokens_details\":{\"cached_tokens\":0,\"cache_write_tokens\":0,\"audio_tokens\":0,\"video_tokens\":0},\"cost_details\":{\"upstream_inference_cost\":0.0004725,\"upstream_inference_prompt_cost\":0.0003705,\"upstream_inference_completions_cost\":0.000102},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"image_tokens\":0,\"audio_tokens\":0}}}\n\ndata: [DONE]\n\n"
       }
     },
     {
       "request": {
         "method": "POST",
         "url": "https://openrouter.ai/api/v1/chat/completions",
-        "key": "f608bf584699e1d93de96abfd4f0fbd86ba978521a3e0432c058f7acfa38dd3b",
+        "key": "9e39cf63d035518a0bf42f6a30d0b61527779cdb5ded44450118c221a552b948",
         "body": {
           "model": "google/gemini-3.1-flash-lite",
           "messages": [
@@ -412,7 +427,7 @@
               "content": null,
               "tool_calls": [
                 {
-                  "id": "call_18023647032235859036",
+                  "id": "call_12633208384321736012",
                   "type": "function",
                   "function": {
                     "name": "load_skill",
@@ -423,8 +438,8 @@
               "reasoning_details": [
                 {
                   "type": "reasoning.encrypted",
-                  "data": "AY89a1/lTRGA/NIrvQ0Md0G01LTjpcub2RKmWqRoDSfVFV4+kPedKpD/2VkIYtfC8Bj1KsVOL6h40d5di9/ZzXOAEBICwT8rsqP51PMmhRhc6gB8Acn0z3FD0Q5z6uwZSkw2zJPZsUFOSWz4otPWFgMjiR1l0o+UulJelWgvfvi4x5Wj.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9",
-                  "id": "call_18023647032235859036",
+                  "data": "AY89a18w+ckXCdLc2VM6VPYT7sPwJ0fB+l2om2oywYdHNTsxTsPwtZOadeYcHR83hnrdUIWFmVjkjggJFRzHATCVHX/E/6q4um3w+cOKlxEjVzmuK7rnaqeuSXHbhnsFHOZ8SLqj385AwPH5E0eagNSpFlqIKPop9C5TEgQtHtYSItbp.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9",
+                  "id": "call_12633208384321736012",
                   "format": "google-gemini-v1",
                   "index": 0
                 }
@@ -432,7 +447,7 @@
             },
             {
               "role": "tool",
-              "tool_call_id": "call_18023647032235859036",
+              "tool_call_id": "call_12633208384321736012",
               "content": [
                 {
                   "type": "text",
@@ -446,7 +461,7 @@
               "content": null,
               "tool_calls": [
                 {
-                  "id": "call_12964929786991165081",
+                  "id": "call_15647178835009981235",
                   "type": "function",
                   "function": {
                     "name": "load_skill",
@@ -457,8 +472,8 @@
               "reasoning_details": [
                 {
                   "type": "reasoning.encrypted",
-                  "data": "AY89a1/kx+fYe3CnbyqBNObwIRYPSyJ4uyC+nqO23var3KdkjEsjc1j5x7QrzsithfOaFzupy4wV+DnbFWyhin0zmVxV4iGmu+mR5baPlrlhjrvaKLRrYDsCW4o2QvaQ5KEfJ64UWYa9IpxSICXb8XX35SRUpR7s7r8Up5NkILjwku8c.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9",
-                  "id": "call_12964929786991165081",
+                  "data": "AY89a19tToZengWbb6++6yiZ/2uJYICpKBwJUg3Igo09P7HWPq4WCj1vLvVwbqAWl/txJQSvwXVlDWV9DXPLZXEWZKA39NXl3sPLtIrIuDOfLQPt3VQdZVmsGrCv0lK8EcFye2kTyBe1e/7eJd56t+pmKx8+A/i8uNydjoZCxMI276Tf.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9",
+                  "id": "call_15647178835009981235",
                   "format": "google-gemini-v1",
                   "index": 0
                 }
@@ -466,13 +481,13 @@
             },
             {
               "role": "tool",
-              "tool_call_id": "call_12964929786991165081",
+              "tool_call_id": "call_15647178835009981235",
               "content": "{\"ok\":true,\"success\":true,\"skillId\":\"lead-qualification\",\"name\":\"lead-qualification\",\"hash\":\"c9afd7e0d6b2\",\"category\":null,\"filePath\":\"references/scoring-rubric.md\",\"content\":\"# Scoring rubric\\n\\nAdjust the \\\"Fit\\\" examples to your own ideal customer before using this skill.\\n\\n## Fit (0–3)\\n\\n- **3:** Matches the ideal customer on industry, size and role (e.g. operations or IT lead at a 20–500 person company).\\n- **2:** Matches on two of industry, size, role.\\n- **1:** Matches on one; or a very small business with a clear budget.\\n- **0:** No match, or can't tell.\\n\\n## Need (0–3)\\n\\n- **3:** Describes a specific problem we solve, with consequences (\\\"we lose leads because nobody replies for two days\\\").\\n- **2:** Names a problem area we cover, without specifics.\\n- **1:** General interest (\\\"looking into automation\\\").\\n- **0:** No need stated, or a need we don't serve.\\n\\n## Timing (0–3)\\n\\n- **3:** A date, deadline or event (\\\"before our January launch\\\", \\\"this quarter\\\").\\n- **2:** Active project or evaluating vendors now.\\n- **1:** \\\"Sometime this year\\\", researching.\\n- **0:** No timing, or explicitly \\\"not now\\\".\\n\",\"bytes\":935,\"sha256\":\"fca27f1acfe0220a3c4460bef3d672d2e7db1199cf854cc3bb19d4ab0ff6c3f9\"}",
               "name": "load_skill"
             },
             {
               "role": "assistant",
-              "content": "I've loaded the lead qualification framework. Could you please provide the details of Tomasz's enquiry (e.g., the message he sent, his job title, or any specific pain points he mentioned) so I can score and route this lead for you?"
+              "content": "I've loaded the qualification tools. To help me qualify Tomasz from Brightwave, could you please provide any additional details you have, such as:\n\n*   The message or form content they submitted.\n*   Their job title.\n*   The company size or location.\n*   Any specific problems or timelines they mentioned."
             },
             {
               "role": "user",
@@ -518,7 +533,7 @@
               "type": "function",
               "function": {
                 "name": "load_skill",
-                "description": "Load a skill by skillId or name. Omit filePath to load the main skill instructions; use filePath only for a linked file path returned in linkedFiles.",
+                "description": "Load a skill by skillId or name. Omit filePath to load the main skill instructions; use filePath only for a linked file path returned in linkedFiles. A long linked file comes in parts: pass the offset from the truncation note to read the next part.",
                 "parameters": {
                   "type": "object",
                   "properties": {
@@ -535,6 +550,11 @@
                     "filePath": {
                       "type": "string",
                       "description": "Optional linked file path relative to the skill directory."
+                    },
+                    "offset": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Byte offset into a linked file. Pass the offset from a truncation note to read the next part."
                     }
                   },
                   "additionalProperties": false,
@@ -550,7 +570,7 @@
       "response": {
         "status": 200,
         "contentType": "text/event-stream",
-        "body": "data: {\"id\":\"gen-1795969684-IuTLq9zeST9SWW1mmJlj\",\"object\":\"chat.completion.chunk\",\"created\":1795969684,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"The\",\"role\":\"assistant\"},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795969684-IuTLq9zeST9SWW1mmJlj\",\"object\":\"chat.completion.chunk\",\"created\":1795969684,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\" lead is from **Brightwave**.\",\"role\":\"assistant\"},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795969684-IuTLq9zeST9SWW1mmJlj\",\"object\":\"chat.completion.chunk\",\"created\":1795969684,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null,\"reasoning_details\":[{\"type\":\"reasoning.encrypted\",\"data\":\"AY89a18wx0XGvEz0ukpm2BwfVvHT7bob9u7FRZviT7fgmi19C2epCcxx/ymyG2cVh04I6ca9/yuBNl+S6DPGK6t07rMyRi421m4lqtw1ycAYfCmxpwCrXAqBIn91Y73MwTNRtaLunibiHwXTyYKEeOGPLVjcqmUWPV/mXmbl8f+SHyJI.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9\",\"format\":\"google-gemini-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795969684-IuTLq9zeST9SWW1mmJlj\",\"object\":\"chat.completion.chunk\",\"created\":1795969684,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null},\"finish_reason\":\"stop\",\"native_finish_reason\":\"STOP\"}]}\n\ndata: {\"id\":\"gen-1795969684-IuTLq9zeST9SWW1mmJlj\",\"object\":\"chat.completion.chunk\",\"created\":1795969684,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"service_tier\":\"default\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\"},\"finish_reason\":\"stop\",\"native_finish_reason\":\"STOP\"}],\"usage\":{\"prompt_tokens\":1495,\"completion_tokens\":8,\"total_tokens\":1503,\"cost\":0.00038575,\"is_byok\":false,\"prompt_tokens_details\":{\"cached_tokens\":0,\"cache_write_tokens\":0,\"audio_tokens\":0,\"video_tokens\":0},\"cost_details\":{\"upstream_inference_cost\":0.00038575,\"upstream_inference_prompt_cost\":0.00037375,\"upstream_inference_completions_cost\":0.000012},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"image_tokens\":0,\"audio_tokens\":0}}}\n\ndata: [DONE]\n\n"
+        "body": "data: {\"id\":\"gen-1795973968-G6T9tyb7LODbmFKjGd35\",\"object\":\"chat.completion.chunk\",\"created\":1795973968,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"The lead, Tomasz, is from **Brightwave**.\",\"role\":\"assistant\"},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795973968-G6T9tyb7LODbmFKjGd35\",\"object\":\"chat.completion.chunk\",\"created\":1795973968,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null,\"reasoning_details\":[{\"type\":\"reasoning.encrypted\",\"data\":\"AY89a193VseQ0Q0FmCibsvqz/pR/oBwZMGJbEkT4CdldE0Ya00VUM/vvh7UpPcTb/y6phezAy79GH7S0e1B1JhVjR1vYcAak68rS+mCZqnNxtaCsIp8+psE/P2+Y6MRJQc0Zip7zG06Xx5mquXM4L43xRqNZCU0NdHKl333CDnC9GGwQ.eyJlbmRwb2ludF9zbHVnIjoiZ29vZ2xlL2dlbWluaS0zLjEtZmxhc2gtbGl0ZS0yMDI2MDUwN3xnb29nbGUtdmVydGV4L2dsb2JhbCJ9\",\"format\":\"google-gemini-v1\",\"index\":0}]},\"finish_reason\":null,\"native_finish_reason\":null}]}\n\ndata: {\"id\":\"gen-1795973968-G6T9tyb7LODbmFKjGd35\",\"object\":\"chat.completion.chunk\",\"created\":1795973968,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\",\"reasoning\":null},\"finish_reason\":\"stop\",\"native_finish_reason\":\"STOP\"}]}\n\ndata: {\"id\":\"gen-1795973968-G6T9tyb7LODbmFKjGd35\",\"object\":\"chat.completion.chunk\",\"created\":1795973968,\"model\":\"google/gemini-3.1-flash-lite\",\"provider\":\"Google\",\"service_tier\":\"default\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\",\"role\":\"assistant\"},\"finish_reason\":\"stop\",\"native_finish_reason\":\"STOP\"}],\"usage\":{\"prompt_tokens\":1557,\"completion_tokens\":11,\"total_tokens\":1568,\"cost\":0.00040575,\"is_byok\":false,\"prompt_tokens_details\":{\"cached_tokens\":0,\"cache_write_tokens\":0,\"audio_tokens\":0,\"video_tokens\":0},\"cost_details\":{\"upstream_inference_cost\":0.00040575,\"upstream_inference_prompt_cost\":0.00038925,\"upstream_inference_completions_cost\":0.0000165},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"image_tokens\":0,\"audio_tokens\":0}}}\n\ndata: [DONE]\n\n"
       }
     }
   ]

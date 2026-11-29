@@ -10,7 +10,7 @@ own settings. Tools, skills, schedules and sub-agents have their own pages.
 | Method | What it sets |
 |---|---|
 | `.id('SupportTriage001')` | The agent's ID: exactly 16 letters or digits. Default: derived from the name. |
-| `.target('n8n@3.4.0')` | The n8n version to build for. Default: the newest tested version. |
+| `.target('n8n@3.4.1')` | The n8n version to build for. Default: the newest tested version. |
 | `.description(text)` | The description shown in n8n. |
 | `.icon(name, gradient?)` | The icon and its background: `{ from, to }` colours as `#RRGGBB`, optional `angle` (0–359). n8n's default icon is `robot`. |
 | `.availableInMCP()` | Lists the agent on the instance's MCP server. |
@@ -56,8 +56,21 @@ A run stops before its next model call once the conversation has cost `sessionCo
 spent `monthlyBudgetUsd` this month. It finishes with a guardrail stop (`budget.session` or `budget.monthly`).
 
 `.guardrail({...})` adds a check that runs before or after a tool call (keywords, personal data, secret keys,
-URLs, regular expressions, or an LLM check). Tool guardrails need n8n 3.2 or later. On 3.2.2, n8n checks them
+URLs, an LLM check, or a workflow). Tool guardrails need n8n 3.2 or later. On 3.2.2, n8n checks them
 when you publish but doesn't apply them when the agent runs, so don't rely on them yet.
+
+On n8n 3.4.1 a guardrail can also be a workflow of your own, run before each covered call:
+
+```ts
+.guardrail({ kind: 'workflow', id: 'policy', workflow: checkWorkflow, publish: true })
+// or one that's already on n8n: .guardrail({ kind: 'workflow', id: 'policy', workflowId: '…' })
+```
+
+The workflow starts with **When Executed by Another Workflow** and receives `toolName`, `input` and `guardrailName`.
+The call is stopped if any output item has `tripwireTriggered: true`, or if the workflow fails or takes longer than
+30 seconds. It only runs before a call, and it must be published before the agent can be. A `workflow` given in code
+is packaged with the agent; leave `tools` out to check every tool. n8n 3.4.1 imports, exports and checks this on
+publish; how it behaves during a run is *read from n8n's source*.
 
 ## What it compiles to
 

@@ -2,6 +2,7 @@ import type { ZodError } from 'zod/v3';
 
 import type { CompiledPackage } from './builders/agent.js';
 import type { Issue } from './builders/context.js';
+import type { AgentConfig } from './schema/config.js';
 import { getTarget } from './targets.js';
 
 const MANAGED_IDS = new Set(['', 'managed', '__AI_GATEWAY_MANAGED__']);
@@ -13,6 +14,15 @@ export function zodIssues(error: ZodError, agent: string, prefix = ''): Issue[] 
 		path: [prefix, ...i.path].filter((p) => p !== '').join('.'),
 		message: i.code === 'unrecognized_keys' ? `unknown key(s) ${i.keys.map((k) => `"${k}"`).join(', ')}` : i.message,
 	}));
+}
+
+/** Workflows a config depends on: workflow tools, check workflows of guardrails, and review decision workflows. */
+export function workflowIdsIn(config: Partial<AgentConfig>): string[] {
+	return [
+		...(config.tools ?? []).flatMap((t) => (t.type === 'workflow' && t.workflowId ? [t.workflowId] : [])),
+		...(config.config?.guardrails?.tools ?? []).flatMap((g) => (g.kind === 'workflow' ? [g.workflowId] : [])),
+		...(config.hitlConfigurations ?? []).flatMap((r) => (r.method === 'workflow' ? [r.workflowId] : [])),
+	];
 }
 
 /** Collect credential ID strings in a config (model, MCP, vector stores, memory, channels, node tools…). */
@@ -82,6 +92,16 @@ export function validatePackage(pkg: CompiledPackage): Issue[] {
 			if (!a.tasks[t.id]) issues.push({ level: 'error', agent: a.name, path: 'tasks', message: `schedule "${t.id}" has no body in the package (n8n drops the ref silently)` });
 		for (const s of a.config.skills ?? [])
 			if (!a.skills[s.id]) issues.push({ level: 'info', agent: a.name, path: 'skills', message: `skill "${s.id}" is not packaged: it must already exist on the target in this project or the instance` });
+		const packagedWorkflows = new Set(a.workflows.map((w) => w.id));
+		for (const g of a.config.config?.guardrails?.tools ?? [])
+			if (g.kind === 'workflow' && !packagedWorkflows.has(g.workflowId))
+				issues.push({ level: 'info', agent: a.name, path: 'config.guardrails.tools', message: `check workflow ${g.workflowId} is not packaged: it must already exist (published) on the target` });
+		const routed = [...(a.config.tools ?? []), ...(a.config.mcpServers ?? [])];
+		if (a.config.hitlConfigurations?.length || routed.some((x) => x.approvalRoute?.type === 'configuration'))
+			issues.push({ level: 'warning', agent: a.name, path: 'hitlConfigurations', message: 'human review is off by default in n8n (N8N_AGENTS_MODULES=human-review): without it the import fails with 422' });
+		for (const t of a.config.tools ?? [])
+			if (t.approvalRoute && !t.requireApproval)
+				issues.push({ level: 'warning', agent: a.name, path: 'tools', message: 'approvalRoute has no effect without requireApproval: true' });
 		if (a.config.integrations?.some((i) => i.type !== 'n8n_chat'))
 			issues.push({ level: 'info', agent: a.name, path: 'integrations', message: 'channels are never connected by an import: connect them once in the n8n UI, later new-version imports reuse them' });
 	}

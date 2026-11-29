@@ -52,8 +52,8 @@
     "tsx": "^4.20.6"
   },
   "devDependencies": {
-    "@n8n/agents": "1.4.0",
-    "@n8n/workflow-sdk": "1.4.0",
+    "@n8n/agents": "1.4.1",
+    "@n8n/workflow-sdk": "1.4.1",
     "@opentelemetry/api": "1.9.1",
     "@types/node": "24.19.2",
     "ai": "7.0.173",

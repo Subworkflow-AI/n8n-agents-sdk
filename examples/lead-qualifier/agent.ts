@@ -2,7 +2,7 @@ import { Agent, AI_GATEWAY, Channel, credential, customTool, file, skill, Task }
 
 export default new Agent('Lead qualifier')
 	.id('LeadQualifier001')
-	.target('n8n@3.4.0')
+	.target('n8n@3.4.1')
 	.model('openai/gpt-5.6-terra', AI_GATEWAY)
 	.instructions(file('./instructions.md'))
 	.tool(customTool('./tools/working-days-between.ts'))

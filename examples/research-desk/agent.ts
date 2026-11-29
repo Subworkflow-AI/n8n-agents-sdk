@@ -8,7 +8,7 @@ const summariser = new Agent('Summariser')
 
 export default new Agent('Research desk')
 	.id('ResearchDeskExam')
-	.target('n8n@3.4.0')
+	.target('n8n@3.4.1')
 	.model('openai/gpt-5.6-terra', AI_GATEWAY)
 	.instructions(
 		'You answer questions about open-source GitHub repositories using the deepwiki tools. ' +

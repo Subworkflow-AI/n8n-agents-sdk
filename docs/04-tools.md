@@ -21,7 +21,7 @@ n8n runs custom tools in a sandbox, so the file must follow its rules. `validate
 - **No Node APIs.** `process`, `Buffer` and `node:` modules aren't there (a warning).
 - **Short.** Each call has 5 seconds and 32 MB.
 
-Match `@n8n/agents` and `zod` to the versions your n8n bundles (n8n 3.4.0: `@n8n/agents` 1.4.0 and
+Match `@n8n/agents` and `zod` to the versions your n8n bundles (n8n 3.4.1: `@n8n/agents` 1.4.1 and
 `zod` 3.25.76) so the schemas the SDK reads are the ones n8n sees.
 
 `n8n-agents dev --sandbox` runs your tools under the same rules on your machine. See
@@ -60,6 +60,37 @@ nodeTool({ …, requireApproval: true })   // a person approves each call in the
 customTool('./tools/refund.ts').requireApproval()
 customTool('./tools/old.ts').enabled(false)
 ```
+
+On n8n 3.4.1, `approvalRoute` says who approves. `{ type: 'conversation' }` is the person in the chat:
+
+```ts
+nodeTool({ …, requireApproval: true, approvalRoute: { type: 'conversation' } })
+mcp('docs').url('…').approvalRoute({ type: 'conversation' })
+```
+
+### Human review
+
+n8n 3.4.1 can also send an approval to other people, after the person in the chat confirms: through a decision
+workflow, or a Slack, Telegram or Discord message. It's **off by default**: the instance needs `human-review` in
+`N8N_AGENTS_MODULES`, and without it the import fails with 422, "Human review is not enabled on this instance".
+
+```ts
+agent
+	.humanReview({ id: 'review_lead', name: 'Team lead', method: 'channel', channel: 'telegram',
+		credential: credential('Review bot', 'telegramApi'), recipient: { kind: 'user', id: '123456789' } })
+	.humanReview({ id: 'review_policy', name: 'Policy check', method: 'workflow', workflow: decisionWorkflow })
+	.tool(customTool('./tools/refund.ts', {
+		requireApproval: true,
+		approvalRoute: { type: 'configuration', configurationIds: ['review_lead', 'review_policy'] },
+	}))
+```
+
+Every listed review must approve, in order. A decision workflow starts with **Request from agent**
+(`n8n-nodes-base.agentDecisionTrigger`) and returns `{ approved, reason? }`. n8n's export clears the credential of a
+channel review, so it has to be chosen again on the target.
+
+The SDK's shapes for human review are **read from n8n's source and not yet verified by an import**, because our test
+instance has it turned off. Try one on your instance before you rely on it.
 
 ## MCP servers
 

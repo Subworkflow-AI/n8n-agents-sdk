@@ -38,9 +38,9 @@ own branch (for example dev → `dev`, prod → `main`):
   `applyPackage`, …) that moves whole projects through Git as packages. It builds those packages without agents, and
   excludes agents and skills from what it writes to the branch. *Read from n8n's source.*
 - **Up to 3.2, the public API has no agent endpoints besides packages.** n8n 3.3 adds `GET`, `POST` and `DELETE`
-  `/api/v1/agents`, and 3.4 adds `PUT`. Creating through that API can't set the agent's ID, skills or schedules, so
-  `push` still imports packages. There is no publish or unpublish route yet, although the scopes exist, and no route that reads an agent's
-  versions or skills. *Observed on 3.4.0; the read routes also on 3.3.0.*
+  `/api/v1/agents`, 3.4 adds `PUT`, and 3.4.1 adds `publish`, `unpublish`, `archive` and `unarchive`. Creating
+  through that API can't set the agent's ID, skills or schedules, so `push` still imports packages. No route reads an
+  agent's versions or skills. *Observed on 3.4.0 and 3.4.1; the read routes also on 3.3.0.*
 - **A protected instance blocks agent editing in the UI only.** The agent editor hides create, edit, delete and
   publish when the instance is read-only. The package import endpoint doesn't check the setting, so an import through
   the API should still work. *Read from n8n's source, untested.* Try one import on your protected instance before you
@@ -92,8 +92,9 @@ This setup has two moving parts instead of one, and import failures are handled 
 | Step | How | Status |
 |---|---|---|
 | Create, update | Import with `--conflict new-version` | Observed |
-| Publish | Import with `--publish publish-all` or `match-source` | Observed |
-| Unpublish | Import with `--publish unpublish-all` | Observed on 3.0.1 |
+| Publish | Import with `--publish publish-all` or `match-source`, or `n8n-agents publish <agentId>` (3.4.1+) | Observed |
+| Unpublish | `n8n-agents unpublish <agentId>` (3.4.1+), or import with `--publish unpublish-all` | Observed on 3.4.1 and 3.0.1 |
+| Archive, restore | `n8n-agents archive` / `unarchive <agentId>` (3.4.1+) | Observed on 3.4.1 |
 | Delete | `n8n-agents delete <agentId>` (n8n 3.3+). Before 3.3: the UI | Observed on 3.4.0 |
 | Find what's on an instance | `n8n-agents list` (n8n 3.3+, scope `agent:list`). Before 3.3: keep a record of what you deployed | Observed on 3.3.0 and 3.4.0 |
 | Drift check | `pull <agentId>` from prod and compare it with the source | Observed |

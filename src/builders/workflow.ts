@@ -9,6 +9,8 @@ import type { BuildContext } from './context.js';
 import { CredentialRef } from './credential.js';
 
 export const EXECUTE_WORKFLOW_TRIGGER = 'n8n-nodes-base.executeWorkflowTrigger';
+/** The "Request from agent" trigger a human-review decision workflow starts with. */
+export const AGENT_DECISION_TRIGGER = 'n8n-nodes-base.agentDecisionTrigger';
 
 type NodeJson = {
 	id?: string;
@@ -63,7 +65,7 @@ const uuidFrom = (...parts: string[]) => {
 	return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
 };
 
-export function compileWorkflow(source: WorkflowSource, ctx: BuildContext, options: { publish?: boolean } = {}): CompiledWorkflow {
+export function compileWorkflow(source: WorkflowSource, ctx: BuildContext, options: { publish?: boolean; trigger?: string } = {}): CompiledWorkflow {
 	const json = (isBuilder(source) ? source.toJSON() : source) as WorkflowJson;
 	const where = `workflows.${json.name}`;
 
@@ -95,8 +97,16 @@ export function compileWorkflow(source: WorkflowSource, ctx: BuildContext, optio
 		return node;
 	});
 
-	const trigger = nodes.find((n) => n.type === EXECUTE_WORKFLOW_TRIGGER);
-	if (!trigger) ctx.issue('error', `needs a "When Executed by Another Workflow" trigger (${EXECUTE_WORKFLOW_TRIGGER}) to be used as an agent tool`, where);
+	const triggerType = options.trigger ?? EXECUTE_WORKFLOW_TRIGGER;
+	const trigger = nodes.find((n) => n.type === triggerType);
+	if (!trigger)
+		ctx.issue(
+			'error',
+			triggerType === EXECUTE_WORKFLOW_TRIGGER
+				? `needs a "When Executed by Another Workflow" trigger (${EXECUTE_WORKFLOW_TRIGGER}) to be used by an agent`
+				: `needs a "Request from agent" trigger (${triggerType}) to decide a human review`,
+			where,
+		);
 	const values = (trigger?.parameters?.workflowInputs as { values?: { name?: string }[] } | undefined)?.values ?? [];
 	const inputs = values.map((v) => v.name).filter((n): n is string => !!n);
 

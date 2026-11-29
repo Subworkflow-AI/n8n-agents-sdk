@@ -166,7 +166,7 @@ export function memoryLedger() {
 export async function budgetRunOptions(config: AgentConfig, agentId: string, note: Note) {
 	const budget = config.config?.guardrails?.budget;
 	const tools = config.config?.guardrails?.tools ?? [];
-	if (tools.length) note(`tool guardrails (${tools.length}): not enforced, as in n8n 3.2.2 (validated on publish only)`);
+	if (tools.length) note(`tool guardrails (${tools.length}): not enforced locally`);
 	if (!budget?.enabled || (budget.sessionCostCapUsd === undefined && budget.monthlyBudgetUsd === undefined)) return undefined;
 	const { createBudgetGuardrail } = await import('@n8n/agents');
 	const ledger = memoryLedger();

@@ -1,10 +1,10 @@
-import type { AgentConfig, ToolGuardrail, VectorStore } from '../schema/config.js';
+import type { AgentConfig, HumanReview, ToolGuardrail, VectorStore } from '../schema/config.js';
 import type { CustomToolBody, SkillBody, TaskBody } from '../schema/package.js';
 import { DEFAULT_TARGET, type Target } from '../targets.js';
 import { alnum16 } from '../util/ids.js';
 import type { ChannelBuilder } from './channel.js';
 import { parsePackage, type AgentBase } from './from-package.js';
-import { credentialIdsIn } from '../validate.js';
+import { credentialIdsIn, workflowIdsIn } from '../validate.js';
 import type { SourceFiles } from '../core/files.js';
 import { getHost } from '../core/host.js';
 import { BuildContext, type Content, type Issue } from './context.js';
@@ -13,7 +13,19 @@ import type { Mcp } from './mcp.js';
 import type { Skill } from './skill.js';
 import type { Task } from './task.js';
 import type { ToolBuilder } from './tools.js';
-import type { CompiledWorkflow } from './workflow.js';
+import { AGENT_DECISION_TRIGGER, compileWorkflow, type CompiledWorkflow, type WorkflowSource } from './workflow.js';
+
+export type WorkflowGuardrail = Extract<ToolGuardrail, { kind: 'workflow' }>;
+/**
+ * A tool guardrail. A `workflow` one may take `workflow` (built with @n8n/workflow-sdk, or workflow JSON) in place of
+ * `workflowId`: it's then packaged with the agent, unpublished unless `publish: true`.
+ */
+export type GuardrailInput = ToolGuardrail | (Omit<WorkflowGuardrail, 'workflowId'> & { workflow: WorkflowSource; publish?: boolean; workflowId?: never });
+
+export type WorkflowReview = Extract<HumanReview, { method: 'workflow' }>;
+export type ChannelReviewInput = Omit<Extract<HumanReview, { method: 'channel' }>, 'credentialId'> & { credential?: CredentialInput };
+/** A human review: decided by a workflow (packaged, or one that exists), or by a message on a chat channel. */
+export type HumanReviewInput = WorkflowReview | (Omit<WorkflowReview, 'workflowId'> & { workflow: WorkflowSource; publish?: boolean; workflowId?: never }) | ChannelReviewInput;
 
 type RunConfig = NonNullable<AgentConfig['config']>;
 type Memory = NonNullable<AgentConfig['memory']>;
@@ -98,7 +110,8 @@ export class Agent {
 	private subAgentList: SubAgentRef[] = [];
 	private subAgentOptions: { maxChildren?: number; modelsByDifficulty?: Partial<Record<'low' | 'medium' | 'high', ModelRef>> } = {};
 	private runConfig: Omit<RunConfig, 'webSearch'> & { webSearch?: Omit<NonNullable<RunConfig['webSearch']>, 'credential'> & { credential?: CredentialInput } } = {};
-	private guardrails: ToolGuardrail[] = [];
+	private guardrails: GuardrailInput[] = [];
+	private reviewList: HumanReviewInput[] = [];
 	private inMcp = false;
 	private rawConfig: Partial<AgentConfig>[] = [];
 	/** Set by fromPackage: the package's agent, which builder calls change on top of. */
@@ -284,8 +297,20 @@ export class Agent {
 		this.runConfig.guardrails = { ...this.runConfig.guardrails, budget };
 		return this;
 	}
-	guardrail(g: ToolGuardrail) {
+	/**
+	 * A check before or after tool calls. For `kind: 'workflow'` (n8n 3.4.1+) pass `workflowId` of an existing check
+	 * workflow, or `workflow` to package one with the agent.
+	 */
+	guardrail(g: GuardrailInput) {
 		this.guardrails.push(g);
+		return this;
+	}
+	/**
+	 * n8n 3.4.1+: a review that tools can route approvals to with `approvalRoute`. n8n refuses it unless the instance
+	 * has `human-review` in N8N_AGENTS_MODULES.
+	 */
+	humanReview(review: HumanReviewInput) {
+		this.reviewList.push(review);
 		return this;
 	}
 	availableInMCP(value = true) {
@@ -309,7 +334,7 @@ export class Agent {
 			if (chain.includes(agent)) throw new Error(`Sub-agent cycle: ${[...chain, agent].map((a) => a.name).join(' → ')}`);
 			const subIds: string[] = [];
 			for (const s of agent.subAgentList) if (s.agent instanceof Agent) subIds.push((await visit(s.agent, [...chain, agent])).id);
-			const c = await agent.compileOne(files, issues, subIds);
+			const c = await agent.compileOne(files, issues, subIds, this.targetName);
 			compiled.set(agent, c);
 			for (const other of agent.packagedWith) await visit(other, []);
 			return c;
@@ -325,10 +350,10 @@ export class Agent {
 		return (await this.build(options)).agents[0]!.config;
 	}
 
-	private async compileOne(files: SourceFiles | undefined, issues: Issue[], subAgentIds: string[]): Promise<CompiledAgent> {
+	private async compileOne(files: SourceFiles | undefined, issues: Issue[], subAgentIds: string[], target: Target): Promise<CompiledAgent> {
 		const id = this.agentId ?? alnum16('agent', this.agentName);
-		if (this.base) return this.compileOnto(this.base, id, files, issues, subAgentIds);
-		const ctx = new BuildContext(files, id, this.agentName);
+		if (this.base) return this.compileOnto(this.base, id, files, issues, subAgentIds, target);
+		const ctx = new BuildContext(files, id, this.agentName, target);
 		const cred = (c: CredentialInput | undefined) => credentialId(c, ctx);
 		const modelRef = (m: ModelRef) => ({ model: m.model, credential: cred(m.credential)! });
 
@@ -415,7 +440,31 @@ export class Agent {
 			const { credential, ...ws } = webSearch;
 			runConfig.webSearch = { ...ws, ...(credential !== undefined && { credential: cred(credential) }) };
 		}
-		if (this.guardrails.length) runConfig.guardrails = { ...runConfig.guardrails, tools: this.guardrails };
+		const packaged = (source: WorkflowSource, publish: boolean | undefined, trigger?: string) => {
+			const compiled = compileWorkflow(source, ctx, { publish, trigger });
+			if (!workflows.some((w) => w.id === compiled.id)) workflows.push(compiled);
+			return compiled;
+		};
+		const guardrails = this.guardrails.map((g): ToolGuardrail => {
+			if (g.kind !== 'workflow' || !('workflow' in g)) return g as ToolGuardrail;
+			const { workflow, publish, workflowId: _, ...rest } = g;
+			const compiled = packaged(workflow, publish);
+			for (const field of compiled.inputs)
+				if (!['toolName', 'input', 'guardrailName'].includes(field))
+					ctx.issue('warning', `trigger field "${field}" is never filled: a check workflow receives toolName, input and guardrailName`, `guardrails.${g.id}`);
+			return { ...rest, workflowId: compiled.id };
+		});
+		if (guardrails.length) runConfig.guardrails = { ...runConfig.guardrails, tools: guardrails };
+		if (this.reviewList.length)
+			config.hitlConfigurations = this.reviewList.map((r): HumanReview => {
+				if (r.method === 'workflow') {
+					if (!('workflow' in r)) return r;
+					const { workflow, publish, workflowId: _, ...rest } = r;
+					return { ...rest, workflowId: packaged(workflow, publish, AGENT_DECISION_TRIGGER).id };
+				}
+				const { credential, credentialId: given, ...rest } = r as ChannelReviewInput & { credentialId?: string };
+				return { ...rest, credentialId: credential !== undefined ? cred(credential)! : (given ?? '') };
+			});
 		if (Object.keys(runConfig).length) config.config = runConfig;
 
 		if (!config.tools.length) delete config.tools;
@@ -426,11 +475,11 @@ export class Agent {
 	}
 
 	/** A loaded agent: start from the package's agent, apply what the builder changed, added and removed. */
-	private async compileOnto(base: AgentBase, id: string, files: SourceFiles | undefined, issues: Issue[], subAgentIds: string[]): Promise<CompiledAgent> {
+	private async compileOnto(base: AgentBase, id: string, files: SourceFiles | undefined, issues: Issue[], subAgentIds: string[], target: Target): Promise<CompiledAgent> {
 		// What the builder itself adds (lists) and sets (touched fields), compiled as for a new agent.
 		const saved = this.base;
 		this.base = undefined;
-		const fresh = await this.compileOne(files, issues, subAgentIds);
+		const fresh = await this.compileOne(files, issues, subAgentIds, target);
 		this.base = saved;
 		const f = fresh.config;
 		const c = structuredClone(base.config);
@@ -484,7 +533,8 @@ export class Agent {
 		const toolIds = new Set((c.tools ?? []).flatMap((t) => (t.type === 'custom' ? [t.id] : [])));
 		const skillIds = new Set((c.skills ?? []).map((s) => s.id));
 		const taskIds = new Set((c.tasks ?? []).map((t) => t.id));
-		const workflowIds = new Set((c.tools ?? []).flatMap((t) => (t.type === 'workflow' && t.workflowId ? [t.workflowId] : [])));
+		if (f.hitlConfigurations) c.hitlConfigurations = [...(c.hitlConfigurations ?? []), ...f.hitlConfigurations];
+		const workflowIds = new Set(workflowIdsIn(c));
 		const usedCreds = new Set(credentialIdsIn(c).map((x) => x.id));
 		const credentials = new Map([...base.credentials, ...fresh.credentials].filter(([cid]) => usedCreds.has(cid)));
 		const workflows = [...base.workflows.filter((w) => workflowIds.has(w.id) && !fresh.workflows.some((n) => n.id === w.id)), ...fresh.workflows];

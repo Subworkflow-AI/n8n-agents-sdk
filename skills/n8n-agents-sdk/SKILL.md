@@ -6,7 +6,7 @@ description: Build n8n Agents (the standalone Agents feature, not the AI Agent w
 # @subworkflow/n8n-agents-sdk
 
 Builds **n8n Agents** (n8n's standalone Agents feature) from source: builder → `validate` → `.n8np` package →
-import through n8n's public API. Documented against **0.3** and n8n **3.4.0** (the default target; also 3.2.2 and 3.0.1).
+import through n8n's public API. Documented against **0.3** and n8n **3.4.1** (the default target; also 3.4.0, 3.2.2 and 3.0.1).
 Full docs: https://subworkflow-ai.github.io/n8n-agents-sdk/
 
 ## Don't guess the API
@@ -24,8 +24,8 @@ Full docs: https://subworkflow-ai.github.io/n8n-agents-sdk/
 ## Procedure
 
 1. **Check the version**: `npm ls @subworkflow/n8n-agents-sdk @n8n/agents zod`. Pin `@n8n/agents` and `zod` to
-   what the target n8n bundles (3.4.0: `@n8n/agents@1.4.0`, `zod@3.25.76`).
-2. **Set the target** to the n8n version the agent will be imported into: `.target('n8n@3.4.0')`.
+   what the target n8n bundles (3.4.1: `@n8n/agents@1.4.1`, `zod@3.25.76`).
+2. **Set the target** to the n8n version the agent will be imported into: `.target('n8n@3.4.1')`.
 3. **Never invent node tool `parameters`.** The SDK can't check them; n8n does on import. Get them by setting the
    tool up in the n8n builder and running `npx n8n-agents pull <agentId>`.
 4. **Validate before handing anything over**: `npx n8n-agents validate agent.ts` (add `--strict` to fail on
@@ -46,7 +46,7 @@ const stockChecker = new Agent('Stock checker')
 	.instructions('Answer questions about stock levels. Say "unknown" if you are not sure.');
 
 export default new Agent('Shop assistant')
-	.target('n8n@3.4.0')
+	.target('n8n@3.4.1')
 	.model('anthropic/claude-sonnet-4-5', AI_GATEWAY)
 	.instructions('Help customers with orders. Use order_total for prices. Ask the stock checker about availability.')
 	// A custom tool: TypeScript in a file, run by n8n in its sandbox
@@ -111,7 +111,9 @@ export default new Tool('order_total')
 | Building for 3.0.1 and importing into 3.2 (or back) | 400 on import. Build for the target you import into |
 | Expecting channels to work after import | Imports never connect channels: connect once in the n8n UI |
 | Packaged sub-agents or workflows | Arrive unpublished; the parent can't publish until they are (`push --publish publish-all`) |
-| `config.guardrails.tools` for safety | n8n 3.2.2 validates tool guardrails on publish but doesn't apply them at run time. Only the budget is enforced |
+| `config.guardrails.tools` for safety | n8n 3.2.2 validates tool guardrails on publish but doesn't apply them at run time. Check the version you deploy to |
+| `.humanReview(…)` on n8n Cloud | Off by default (`N8N_AGENTS_MODULES=human-review`): the import fails with 422 |
+| `scripts/` or binary files in a skill before 3.4.1 | Only `references/*.md` there |
 | Web search on non-Anthropic/OpenAI models | Needs `.webSearch({ provider: 'brave' | 'searxng', credential })` |
 | `file()` paths | Relative to the agent file's folder (CLI) or `build({ baseDir })` |
 | Building in a Worker | Import from `@subworkflow/n8n-agents-sdk/core`; files via `memoryFiles({...})`; custom tools via `CustomTool.fromSource({ code, descriptor })` from `n8n-agents describe-tool` |

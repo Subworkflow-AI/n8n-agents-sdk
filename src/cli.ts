@@ -7,7 +7,7 @@ import './node/host.js';
 
 import { getHost } from './core/host.js';
 import { nodeFiles } from './node/host.js';
-import { deleteAgent, exportPackage, getAgent, importPackage, instanceFromEnv, listAgents, N8nApiError, type ImportOptions, type ImportResult } from './api.js';
+import { archiveAgent, deleteAgent, publishAgent, unarchiveAgent, unpublishAgent, exportPackage, getAgent, importPackage, instanceFromEnv, listAgents, N8nApiError, type ImportOptions, type ImportResult } from './api.js';
 import { loadAgent } from './load.js';
 import { createPackage, readPackage } from './package.js';
 import { DEFAULT_TARGET, getTarget, TARGETS } from './targets.js';
@@ -60,6 +60,15 @@ Commands
       --instance <name>
   delete <agentId>                Delete an agent on n8n right away, even if published (n8n 3.3+)
       --instance <name>
+  publish <agentId>               Publish an agent's draft on n8n (n8n 3.4.1+; agent:publish)
+      --version-id <id>           Publish this saved version instead of the draft
+      --instance <name>
+  unpublish <agentId>             Stop the published version (n8n 3.4.1+; agent:unpublish)
+      --instance <name>
+  archive <agentId>               Archive an agent; unarchive restores it (n8n 3.4.1+; agent:delete)
+      --instance <name>
+  unarchive <agentId>             Restore an archived agent, unpublished
+      --instance <name>
   describe-tool <tool.ts>         Print a custom tool's { code, descriptor } as JSON, for CustomTool.fromSource()
                                   where tools can't be run (Workers, browsers)
 
@@ -75,6 +84,7 @@ const { values, positionals } = parseArgs({
 		'config-only': { type: 'boolean' },
 		instance: { type: 'string' },
 		project: { type: 'string' },
+		'version-id': { type: 'string' },
 		conflict: { type: 'string' },
 		publish: { type: 'string' },
 		credentials: { type: 'string' },
@@ -152,7 +162,7 @@ async function main() {
 		console.log(`${agents.length} agent(s)`);
 		return;
 	}
-	if (!input) throw new Error(command === 'get' || command === 'delete' ? `${command}: missing agent ID` : `${command}: missing file argument`);
+	if (!input) throw new Error(['get', 'delete', 'publish', 'unpublish', 'archive', 'unarchive'].includes(command) ? `${command}: missing agent ID` : `${command}: missing file argument`);
 
 	switch (command) {
 		case 'validate': {
@@ -267,6 +277,25 @@ async function main() {
 			const deleted = await deleteAgent(instanceFromEnv(values.instance), input);
 			if (!deleted) throw new Error(`No agent ${input} on this instance (or the API key can't see it)`);
 			console.log(`Deleted ${deleted.name} (${deleted.id})`);
+			return;
+		}
+		case 'publish':
+		case 'unpublish':
+		case 'archive':
+		case 'unarchive': {
+			const instance = instanceFromEnv(values.instance);
+			const run = {
+				publish: () => publishAgent(instance, input, { ...(values['version-id'] && { versionId: values['version-id'] }) }),
+				unpublish: () => unpublishAgent(instance, input),
+				archive: () => archiveAgent(instance, input),
+				unarchive: () => unarchiveAgent(instance, input),
+			}[command];
+			const agent = await run().catch((e: unknown) => {
+				// Before 3.4.1 the route itself is missing, so a 404 is either that or a wrong ID.
+				if (e instanceof N8nApiError && e.status === 404) throw new Error(`No agent ${input} on this instance, or no ${command} route (it needs n8n 3.4.1 or later)`);
+				throw e;
+			});
+			console.log(`${{ publish: 'Published', unpublish: 'Unpublished', archive: 'Archived', unarchive: 'Unarchived' }[command]} ${agent.name} (${agent.id})`);
 			return;
 		}
 		case 'describe-tool': {

@@ -24,6 +24,12 @@ export type Features = {
 	legacyGuardrailKinds: boolean;
 	/** `memory.observationalMemory.windowShares.maxContextWindowTokens` (3.3+; 0 removes the 200k default cap). */
 	observationalWindowShares: boolean;
+	/** `workflow` tool guardrails: a check workflow run before a tool call (3.4.1+). */
+	workflowGuardrail: boolean;
+	/** `hitlConfigurations` and `approvalRoute` on tools and MCP servers: human review (3.4.1+, off by default in n8n). */
+	humanReview: boolean;
+	/** Skill references may be any file, binary ones included, with higher limits (3.4.1+). Before: Markdown under references/. */
+	skillFiles: boolean;
 };
 
 /** The union of every target's features, for types. Kinds removed later stay in, so old sources still type-check. */
@@ -35,6 +41,9 @@ export const LATEST_FEATURES: Features = {
 	guardrailScopeOptional: true,
 	legacyGuardrailKinds: true,
 	observationalWindowShares: true,
+	workflowGuardrail: true,
+	humanReview: true,
+	skillFiles: true,
 };
 
 export const MODEL_REGEX = /^[a-z0-9-]+\/(?:[a-z0-9._:@-]+\/)*[a-z0-9._:@-]+$/i;
@@ -130,14 +139,49 @@ const subAgents = z
 	})
 	.strict();
 
+// ---- human review (3.4.1+) ----
+// Read from n8n 3.4.1's behaviour and source. Only `approvalRoute: { type: 'conversation' }` has round-tripped through a
+// real instance: the review configurations need `human-review` in N8N_AGENTS_MODULES, which our test instance lacks.
+
+const unrepeated = (ids: string[]) => new Set(ids).size === ids.length;
+
+/** Who approves a tool call: the person in the conversation, or that person and then each listed review, in order. */
+export const approvalRoute = z.discriminatedUnion('type', [
+	z.object({ type: z.literal('conversation') }).strict(),
+	z.object({ type: z.literal('configuration'), configurationIds: z.array(z.string().min(1)).min(1).refine(unrepeated, 'lists a review twice') }).strict(),
+]);
+
+const reviewCommon = {
+	id: z.string().min(1),
+	name: z.string().trim().min(1),
+	nameOverridden: z.boolean().optional(),
+	expirySeconds: z.union([z.literal(3600), z.literal(86400), z.literal(604800)]).optional(),
+};
+
+export const hitlConfiguration = z.discriminatedUnion('method', [
+	z.object({ ...reviewCommon, method: z.literal('workflow'), workflowId: z.string().min(1) }).strict(),
+	z
+		.object({
+			...reviewCommon,
+			method: z.literal('channel'),
+			channel: z.enum(['slack', 'telegram', 'discord']),
+			credentialId: z.string(),
+			recipient: z.object({ kind: z.enum(['channel', 'user']), id: z.string().min(1), name: z.string().optional() }).strict(),
+			guildId: z.string().regex(/^\d+$/, 'must be a numeric Discord server ID').optional(),
+		})
+		.strict(),
+]);
+
 // ---- tools ----
 
+function toolSchemas(f: Pick<Features, 'humanReview'>) {
 const toolCommon = {
 	enabled: z.boolean().optional(),
 	requireApproval: z.boolean().optional(),
+	...((f.humanReview ? { approvalRoute: approvalRoute.optional() } : {}) as { approvalRoute: z.ZodOptional<typeof approvalRoute> }),
 };
 
-export const customToolRef = z
+const customToolRef = z
 	.object({ type: z.literal('custom'), id: z.string().regex(CUSTOM_TOOL_ID_REGEX), ...toolCommon })
 	.strict();
 
@@ -147,7 +191,7 @@ const workflowInput = z.union([
 	z.object({ mode: z.literal('expression'), value: z.string().startsWith('=') }).strict(),
 ]);
 
-export const workflowToolRef = z
+const workflowToolRef = z
 	.object({
 		type: z.literal('workflow'),
 		workflow: z.string().min(1),
@@ -165,7 +209,7 @@ const nodeCredential = z.union([
 	z.object({ id: z.null(), name: z.string(), __aiGatewayManaged: z.literal(true) }).strict(),
 ]);
 
-export const nodeToolRef = z
+const nodeToolRef = z
 	.object({
 		type: z.literal('node'),
 		name: z.string().min(1),
@@ -182,14 +226,18 @@ export const nodeToolRef = z
 	})
 	.strict();
 
-export const toolRef = z.discriminatedUnion('type', [customToolRef, workflowToolRef, nodeToolRef]);
+const toolRef = z.discriminatedUnion('type', [customToolRef, workflowToolRef, nodeToolRef]);
+return { toolRef };
+}
 
 // ---- MCP / vector stores ----
 
 const permission = z.enum(['always_allow', 'require_approval', 'blocked']);
 
-export const mcpServer = z
+function mcpSchema(f: Pick<Features, 'humanReview'>) {
+return z
 	.object({
+		...((f.humanReview ? { approvalRoute: approvalRoute.optional() } : {}) as { approvalRoute: z.ZodOptional<typeof approvalRoute> }),
 		name: z.string().min(1).max(64),
 		description: z.string().max(512).optional(),
 		url: z.string(),
@@ -212,6 +260,7 @@ export const mcpServer = z
 		connectionTimeoutMs: z.number().int().min(1).max(120000).optional(),
 	})
 	.strict();
+}
 
 const vectorCommon = {
 	name: z.string().min(1).max(64).regex(/^[a-zA-Z0-9_-]+$/),
@@ -349,6 +398,9 @@ export const toolGuardrail = z.discriminatedUnion('kind', [
 	llmGuardrail('nsfw'),
 	llmGuardrail('topicalAlignment'),
 	llmGuardrail('customPrompt'),
+	// 3.4.1+: runs a check workflow before the call. It stops the call if any output item has `tripwireTriggered: true`,
+	// or if the workflow fails or takes over 30 s.
+	z.object({ kind: z.literal('workflow'), workflowId: z.string().min(1), ...guardrailCommon }).strict(),
 ]);
 
 const budget = z
@@ -372,6 +424,8 @@ const unique = <T>(items: T[] | undefined, key: (t: T) => string) => {
 
 /** The config schemas for one n8n version. */
 export function configSchemas(f: Features) {
+	const { toolRef } = toolSchemas(f);
+	const mcpServer = mcpSchema(f);
 	const integration = z.discriminatedUnion('type', f.webhookChannel ? [...integrationTypes, webhookChannel] : [...integrationTypes]);
 	const memory = memoryFor(f);
 
@@ -424,6 +478,8 @@ export function configSchemas(f: Features) {
 			mcpServers: z.array(mcpServer).max(20).optional(),
 			vectorStores: z.array(vectorStore).max(20).optional(),
 			config: runConfig.optional(),
+			// The cast keeps the key's type: a conditionally spread key would be inferred as `{}`.
+			...((f.humanReview ? { hitlConfigurations: z.array(hitlConfiguration).optional() } : {}) as { hitlConfigurations: z.ZodOptional<z.ZodArray<typeof hitlConfiguration>> }),
 		})
 		.strict()
 		.superRefine((c, ctx) => {
@@ -459,9 +515,29 @@ export function configSchemas(f: Features) {
 					if (g.stage === undefined) issue([...at, 'stage'], 'required before n8n 3.3 ("before" or "after")');
 					if (g.tools === undefined) issue([...at, 'tools'], 'required before n8n 3.3 (at least one tool)');
 				}
+				if (g.kind === 'workflow') {
+					if (!f.workflowGuardrail) issue([...at, 'kind'], '"workflow" tool guardrails need n8n 3.4.1 or later');
+					if (g.stage === 'after') issue([...at, 'stage'], 'a workflow guardrail only runs before the tool call');
+				}
 				if (g.kind === 'pii' && g.type === 'selected' && !g.entities?.length)
 					issue(['config', 'guardrails', 'tools', n, 'entities'], 'required when type is "selected"');
 			});
+			const reviews = c.hitlConfigurations ?? [];
+			const dupReview = unique(reviews, (r) => r.id);
+			if (dupReview) issue(['hitlConfigurations'], `human review id "${dupReview}" is used twice`);
+			reviews.forEach((r, n) => {
+				if (r.method !== 'channel') return;
+				const at = ['hitlConfigurations', n, 'recipient'];
+				if (r.channel === 'telegram' && (r.recipient.kind !== 'user' || !/^\d+$/.test(r.recipient.id))) issue(at, 'Telegram needs a user with a numeric ID');
+				if (r.channel === 'discord' && (!r.guildId || !/^\d+$/.test(r.recipient.id))) issue(at, 'Discord needs guildId and a numeric recipient ID');
+			});
+			const known = new Set(reviews.map((r) => r.id));
+			for (const [key, list] of [['tools', c.tools], ['mcpServers', c.mcpServers]] as const)
+				list?.forEach((entry, n) => {
+					const route = (entry as { approvalRoute?: ApprovalRoute }).approvalRoute;
+					if (route?.type !== 'configuration') return;
+					for (const id of route.configurationIds) if (!known.has(id)) issue([key, n, 'approvalRoute'], `no human review "${id}" in hitlConfigurations`);
+				});
 		});
 		return { agentConfig, integration, mcpServer, vectorStore, toolRef, toolGuardrail };
 }
@@ -469,8 +545,20 @@ export function configSchemas(f: Features) {
 // Types are the union over all versions (the latest feature set); per-version checks happen at validation.
 const latest = configSchemas(LATEST_FEATURES);
 export type AgentConfig = z.infer<typeof latest.agentConfig>;
-export type ToolRef = z.infer<typeof toolRef>;
-export type McpServer = z.infer<typeof mcpServer>;
+export type ToolRef = z.infer<typeof latest.toolRef>;
+export type McpServer = z.infer<typeof latest.mcpServer>;
+// Written out so the API reference can show them.
+export type ApprovalRoute = { type: 'conversation' } | { type: 'configuration'; configurationIds: string[] };
+export type ReviewCommon = { id: string; name: string; nameOverridden?: boolean; expirySeconds?: 3600 | 86400 | 604800 };
+export type HumanReview =
+	| (ReviewCommon & { method: 'workflow'; workflowId: string })
+	| (ReviewCommon & {
+			method: 'channel';
+			channel: 'slack' | 'telegram' | 'discord';
+			credentialId: string;
+			recipient: { kind: 'channel' | 'user'; id: string; name?: string };
+			guildId?: string;
+	  });
 export type VectorStore = z.infer<typeof vectorStore>;
 export type Integration = z.infer<typeof latest.integration>;
 export type ToolGuardrail = z.infer<typeof toolGuardrail>;

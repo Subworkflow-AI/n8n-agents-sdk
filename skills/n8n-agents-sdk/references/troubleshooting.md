@@ -22,6 +22,8 @@ Node features (CLI, custom tool files, `dev`, `test`) in a separate folder with 
 | 400 | `Package credential file at credentials/…/credential.json failed schema validation.` | A credential value isn't an n8n expression. Use `={{ $secrets.… }}` or `={{ $vars.… }}` |
 | 409 | `agent-conflict`, `kind: "existing"` | The agent already exists and you pushed with `--conflict fail`. Use `new-version` to update it |
 | 409 | `agent-dependency-unresolved`, `dependencyType: "workflow"` | A workflow tool points at a workflow that isn't on the target. Package it (`workflowTool({ workflow })` with a workflow-sdk workflow), or fix `workflowId` |
+| 422 | `agent-invalid` at `config`: "Human review is not enabled on this instance" | The agent uses `hitlConfigurations`. The instance needs `human-review` in `N8N_AGENTS_MODULES`, or remove `.humanReview(…)` and the routes to it |
+| 422 | on `publish`: `workflow "…" is not published` | Publish the workflows the agent uses (tools and check workflows) first |
 | 422 | `credential-unresolved`, `kind: "not_found"` | No credential with that name and type in the project, and `--credentials must-preexist`. Create it in n8n, check the name, or push with `--credentials create-stub` |
 | 422 | `credential-unresolved`, `kind: "type_mismatch"` | A binding points at a credential of a different type |
 | 422 | `agent-invalid` at `skills.<id>`: the name is taken | On n8n 3.2, another skill in the project already has this name. Rename the skill with `.name()` or in `SKILL.md`, or remove the old skill in n8n (Settings → Context → Skills) |

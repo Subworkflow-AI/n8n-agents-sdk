@@ -158,6 +158,29 @@ export async function deleteAgent(instance: Instance, agentId: string): Promise<
 	}
 }
 
+const lifecycle = async (instance: Instance, agentId: string, action: string, body?: unknown) =>
+	await call<RemoteAgent>(instance, 'POST', `/agents/${encodeURIComponent(agentId)}/${action}`, body);
+
+/**
+ * Publish the current draft, or a saved `versionId` (n8n 3.4.1+, scope `agent:publish`). n8n answers 422 with the
+ * reason if the agent can't be published, e.g. a workflow it uses isn't published.
+ */
+export async function publishAgent(instance: Instance, agentId: string, options: { versionId?: string } = {}) {
+	return await lifecycle(instance, agentId, 'publish', options);
+}
+/** Stop the published version and disconnect its live channels (n8n 3.4.1+, scope `agent:unpublish`). */
+export async function unpublishAgent(instance: Instance, agentId: string) {
+	return await lifecycle(instance, agentId, 'unpublish');
+}
+/** Archive an agent (n8n 3.4.1+, scope `agent:delete`). */
+export async function archiveAgent(instance: Instance, agentId: string) {
+	return await lifecycle(instance, agentId, 'archive');
+}
+/** Restore an archived agent (n8n 3.4.1+, scope `agent:delete`). It stays unpublished. */
+export async function unarchiveAgent(instance: Instance, agentId: string) {
+	return await lifecycle(instance, agentId, 'unarchive');
+}
+
 export async function importPackage(instance: Instance, pkg: Uint8Array, options: ImportOptions) {
 	const form = new FormData();
 	form.append('package', new Blob([new Uint8Array(pkg)], { type: 'application/gzip' }), 'package.n8np');

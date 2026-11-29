@@ -1,7 +1,9 @@
 import { memoryFiles, subFiles, type FileBytes, type SourceFiles } from '../core/files.js';
+import { Base64, decodeBase64, decodeUtf8 } from '../core/content.js';
 import type { SkillBody } from '../schema/package.js';
+import { getTarget } from '../targets.js';
 import { hex16 } from '../util/ids.js';
-import { BuildContext, type Content } from './context.js';
+import { BuildContext, FileRef, type Content } from './context.js';
 
 /**
  * Reference names as n8n wants them: `references/<name>.md`. A bare name gets ".md"; ".txt" becomes ".md" (plain text
@@ -35,6 +37,31 @@ export function parseFrontmatter(md: string) {
 	return { fields, body: m[2]!.trim() };
 }
 
+type SkillFile = NonNullable<SkillBody['references']>[number];
+
+/** Bytes as n8n 3.4.1+ stores them: UTF-8 text as is, anything else as base64 with `isBinary`. */
+function asSkillFile(path: string, bytes: Uint8Array): SkillFile {
+	try {
+		const content = decodeUtf8(bytes);
+		if (!content.includes('\0')) return { path, content };
+	} catch {
+		/* not text */
+	}
+	let bin = '';
+	for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+	return { path, content: btoa(bin), isBinary: true };
+}
+
+/** Every file below `dir`, except SKILL.md, dot files and Python caches. */
+function walk(files: SourceFiles, dir = ''): string[] {
+	return (files.list(dir) ?? []).flatMap((name) => {
+		if (name.startsWith('.') || name === '__pycache__') return [];
+		const p = dir ? `${dir}/${name}` : name;
+		if (files.list(p)) return walk(files, p);
+		return !dir && name.toLowerCase() === 'skill.md' ? [] : [p];
+	});
+}
+
 export type CompiledSkill = { id: string; body?: SkillBody };
 
 /**
@@ -48,6 +75,7 @@ export class Skill {
 	private desc?: string;
 	private body?: Content;
 	private refs: { path: string; content: Content }[] = [];
+	private extra: { path: string; content: Content }[] = [];
 	private fixedId?: string;
 	private dir?: string | URL;
 	private ownFiles?: SourceFiles;
@@ -107,6 +135,15 @@ export class Skill {
 		return this;
 	}
 
+	/**
+	 * n8n 3.4.1+: add any file at a path inside the skill (`scripts/run.py`, `assets/logo.png`). Bytes that aren't
+	 * UTF-8 text are stored as binary. A `fromDir` file at the same path is replaced.
+	 */
+	file(path: string, content: Content) {
+		this.extra.push({ path: path.replace(/^\.\//, ''), content });
+		return this;
+	}
+
 	/** @internal */
 	compile(ctx: BuildContext): CompiledSkill {
 		if (this.existingId) return { id: this.existingId };
@@ -114,7 +151,15 @@ export class Skill {
 		let description = this.desc;
 		const label = `skills.${name ?? (typeof this.dir === 'string' ? this.dir : 'skill')}`;
 		let instructions = this.body !== undefined ? ctx.text(this.body, `${label}.instructions`) : undefined;
-		const references = this.refs.map((r) => ({ path: r.path, content: ctx.text(r.content, `${label}.${r.path}`) }));
+		const anyFile = getTarget(ctx.target).features.skillFiles;
+		const references: SkillFile[] = this.refs.map((r) => ({ path: r.path, content: ctx.text(r.content, `${label}.${r.path}`) }));
+		const added: SkillFile[] = this.extra.map((r) => {
+			const where = `${label}.${r.path}`;
+			if (!anyFile) ctx.issue('error', `${r.path}: .file() needs n8n 3.4.1 or later (use .reference() for Markdown)`, label);
+			const c = r.content;
+			if (typeof c === 'string') return { path: r.path, content: c };
+			return asSkillFile(r.path, c instanceof FileRef ? ctx.readFile(c.path) : c instanceof Base64 ? decodeBase64(c.value) : new Uint8Array(c));
+		});
 
 		if (this.dir !== undefined) {
 			const files = this.ownFiles ?? subFiles(ctx.files, String(this.dir));
@@ -126,15 +171,29 @@ export class Skill {
 			name ??= fm.fields.name;
 			description ??= fm.fields.description;
 			instructions ??= fm.body;
-			for (const f of files.list('references') ?? []) {
-				const bytes = files.read(`references/${f}`);
-				if (!bytes) continue; // a sub-folder
-				if (/\.(md|markdown|txt)$/i.test(f)) references.push({ path: referencePath(f), content: ctx.text(bytes, `${where}/references/${f}`) });
-				else ctx.issue('error', `references/${f}: n8n skill references must be text (.md, .markdown or .txt)`, where);
+			if (anyFile) {
+				for (const p of walk(files)) {
+					const bytes = files.read(p);
+					if (bytes) references.push(asSkillFile(p, bytes));
+				}
+			} else {
+				for (const f of files.list('references') ?? []) {
+					const bytes = files.read(`references/${f}`);
+					if (!bytes) continue; // a sub-folder
+					if (/\.(md|markdown|txt)$/i.test(f)) references.push({ path: referencePath(f), content: ctx.text(bytes, `${where}/references/${f}`) });
+					else ctx.issue('error', `references/${f}: before n8n 3.4.1, skill references must be text (.md, .markdown or .txt)`, where);
+				}
+				for (const reserved of ['scripts', 'templates', 'assets', 'examples'])
+					if (files.list(reserved)) ctx.issue('error', `${reserved}/ needs n8n 3.4.1 or later`, where);
 			}
-			for (const reserved of ['scripts', 'templates', 'assets', 'examples'])
-				if (files.list(reserved)) ctx.issue('error', `${reserved}/ is not supported in n8n skills`, where);
 		}
+		for (const a of added) {
+			const at = references.findIndex((r) => r.path === a.path);
+			if (at < 0) references.push(a);
+			else references[at] = a;
+		}
+		// n8n 3.4.1 exports skill files sorted by path.
+		if (anyFile) references.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 
 		if (!name) throw new Error('A skill needs a name');
 		if (!description) ctx.issue('error', 'needs a description', `skills.${name}`);

@@ -47,19 +47,53 @@ export const skillReference = z
 	})
 	.strict();
 
+/** 3.4.1+ limits: files per skill, characters per text file, bytes per binary file, characters in all. */
+export const SKILL_FILE_LIMITS = { count: 500, text: 1024 * 1024, binaryBytes: 1024 * 1024, total: 2 * 1024 * 1024 } as const;
+
+/** Any relative file inside the skill folder. The path becomes a file name on pull, so nothing may climb out of it. */
+const skillFilePathOk = (p: string) => {
+	const parts = p.split('/');
+	return (
+		!/[\\\u0000-\u001f\u007f\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/.test(p) &&
+		!/^[A-Za-z]:/.test(p) &&
+		parts[0]!.toLowerCase() !== 'skill.md' &&
+		parts.every((s) => s !== '' && s !== '.' && s !== '..')
+	);
+};
+
+/** 3.4.1+: any file. `isBinary` means `content` is base64. */
+export const skillFile = z
+	.object({
+		path: z.string().min(1).max(512).refine(skillFilePathOk, 'must be a relative file path inside the skill folder (not SKILL.md)'),
+		content: z.string(),
+		isBinary: z.literal(true).optional(),
+	})
+	.strict()
+	.superRefine((f, ctx) => {
+		const issue = (message: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['content'], message });
+		if (!f.isBinary) {
+			if (f.content.length > SKILL_FILE_LIMITS.text) issue(`text files may be at most ${SKILL_FILE_LIMITS.text} characters`);
+			else if (f.content.includes('\0')) issue('text files may not contain NUL: mark it isBinary and use base64');
+		} else if (f.content.length > 4 * Math.ceil(SKILL_FILE_LIMITS.binaryBytes / 3)) issue(`binary files may be at most ${SKILL_FILE_LIMITS.binaryBytes} bytes`);
+		else if (f.content.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(f.content)) issue('binary content must be base64');
+	});
+
 /** The package schemas for one n8n version. */
 export function packageSchemas(f: Features) {
 	const { agentConfig } = configSchemas(f);
+	const maxFiles = f.skillFiles ? SKILL_FILE_LIMITS.count : 20;
+	const maxTotal = f.skillFiles ? SKILL_FILE_LIMITS.total : 262144;
+	const reference: z.ZodType<{ path: string; content: string; isBinary?: true }> = f.skillFiles ? skillFile : skillReference;
 	const skillBody = z
 		.object({
 			name: z.string().min(1).max(128),
 			description: z.string().min(1).max(f.skillDescriptionMax),
 			instructions: z.string().max(65536).refine((s) => s.trim().length > 0, 'must not be blank'),
 			references: z
-				.array(skillReference)
-				.max(20)
+				.array(reference)
+				.max(maxFiles)
 				.refine((r) => new Set(r.map((x) => x.path)).size === r.length, 'reference paths must be unique')
-				.refine((r) => r.reduce((n, x) => n + x.content.length, 0) <= 262144, 'references may total at most 262144 characters')
+				.refine((r) => r.reduce((n, x) => n + x.content.length, 0) <= maxTotal, `references may total at most ${maxTotal} characters`)
 				.optional(),
 		})
 		.strict();

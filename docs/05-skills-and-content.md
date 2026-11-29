@@ -27,9 +27,13 @@ skills/returns/
 
 :::
 
-`SKILL.md` needs frontmatter with `name` and `description`. Its body becomes the instructions. Files in
-`references/` must be text (`.md`, `.markdown` or `.txt`); `.txt` files become `.md`. n8n skills can't have
-`scripts/`, `templates/`, `assets/` or `examples/` folders, so the SDK reports them as errors.
+`SKILL.md` needs frontmatter with `name` and `description`. Its body becomes the instructions. On n8n 3.4.1 every
+other file in the folder goes with the skill, at the same path: Markdown, scripts, templates, images. Files that
+aren't UTF-8 text are stored as binary. Dot files and `__pycache__` are left out. n8n stores scripts as files; a run
+reads text files only, and the model never receives a binary one (*read from n8n's source*).
+
+Before 3.4.1, a skill can only carry Markdown under `references/` (`.txt` files become `.md`), and the SDK reports
+`scripts/`, `templates/`, `assets/` and `examples/` folders as errors.
 
 ### In code
 
@@ -37,7 +41,14 @@ skills/returns/
 new Skill('tone').description('…').instructions('…').reference('examples', '…')
 ```
 
-`.reference('examples', …)` adds `references/examples.md`.
+`.reference('examples', …)` adds `references/examples.md`. On n8n 3.4.1, `.file(path, content)` adds a file anywhere
+in the skill:
+
+```ts
+new Skill('report').description('…').instructions('…')
+	.file('scripts/totals.py', file('./totals.py'))
+	.file('assets/logo.png', file('./logo.png'))
+```
 
 ### In memory
 
@@ -49,9 +60,10 @@ paths to content. Use it when skills come from a database or an upload.
 | | Limit |
 |---|---|
 | Name | 1–128 characters |
-| Description | 1024 characters on n8n 3.2 (512 on 3.0.1) |
+| Description | 1024 characters on n8n 3.2 and later (512 on 3.0.1) |
 | Instructions | 65,536 characters |
-| References | 20 per skill, 65,536 characters each |
+| Files, n8n 3.4.1 | 500 per skill; 1 MiB per text or binary file; 2 MiB in all (binary counted as base64) |
+| References, before 3.4.1 | 20 per skill, 65,536 characters each, 262,144 in all |
 
 On n8n 3.2 and later, skills belong to the **project**, not to one agent, and names must be unique in the
 project. Importing a skill whose name is already used by a different skill in that project fails with 422.

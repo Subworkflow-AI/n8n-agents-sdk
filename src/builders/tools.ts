@@ -1,11 +1,16 @@
 import { getHost } from '../core/host.js';
 import type { CustomToolBody, ToolDescriptor } from '../schema/package.js';
-import type { ToolRef } from '../schema/config.js';
+import type { ApprovalRoute, ToolRef } from '../schema/config.js';
 import { BuildContext, FileRef, type Content } from './context.js';
 import { CredentialRef } from './credential.js';
 import { compileWorkflow, type CompiledWorkflow, type WorkflowSource } from './workflow.js';
 
-export type ToolFlags = { enabled?: boolean; requireApproval?: boolean };
+export type ToolFlags = {
+	enabled?: boolean;
+	requireApproval?: boolean;
+	/** n8n 3.4.1+: who approves, beyond the person in the conversation. Needs `requireApproval`. */
+	approvalRoute?: ApprovalRoute;
+};
 
 export interface ToolBuilder {
 	/** @internal */
@@ -61,6 +66,12 @@ export class CustomTool implements ToolBuilder {
 		return this;
 	}
 
+	/** n8n 3.4.1+: see `ToolFlags.approvalRoute`. */
+	approvalRoute(route: ApprovalRoute) {
+		this.flags.approvalRoute = route;
+		return this;
+	}
+
 	enabled(value = true) {
 		this.flags.enabled = value;
 		return this;
@@ -94,6 +105,7 @@ export class CustomTool implements ToolBuilder {
 		const ref: ToolRef = { type: 'custom', id: descriptor.name };
 		if (this.flags.enabled === false) ref.enabled = false;
 		if (this.flags.requireApproval !== undefined) ref.requireApproval = this.flags.requireApproval;
+		if (this.flags.approvalRoute !== undefined) ref.approvalRoute = this.flags.approvalRoute;
 		return { ref, body: { code, descriptor }, ...(file && { file }) };
 	}
 }
@@ -142,6 +154,7 @@ export class NodeTool implements ToolBuilder {
 			},
 			...(o.enabled !== undefined && { enabled: o.enabled }),
 			...(o.requireApproval !== undefined && { requireApproval: o.requireApproval }),
+			...(o.approvalRoute !== undefined && { approvalRoute: o.approvalRoute }),
 		};
 		return { ref };
 	}

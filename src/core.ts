@@ -4,7 +4,7 @@
  * custom tools from `CustomTool.fromSource({ code, descriptor })` or an existing package.
  * The main entry adds the Node extras (disk files, describing tool files, dev/test, cassettes, CLI helpers).
  */
-export { Agent, type BuildOptions, type CompiledAgent, type CompiledPackage, type MemoryOptions, type ModelRef, type VectorStoreInput } from './builders/agent.js';
+export { Agent, type ChannelReviewInput, type GuardrailInput, type HumanReviewInput, type WorkflowGuardrail, type WorkflowReview, type BuildOptions, type CompiledAgent, type CompiledPackage, type MemoryOptions, type ModelRef, type VectorStoreInput } from './builders/agent.js';
 export { Channel, type ChannelBuilder, type ChannelType } from './builders/channel.js';
 export { file, FileRef, type Issue, type IssueLevel } from './builders/context.js';
 export { base64, Base64, decodeBase64, decodeUtf8, type Content } from './core/content.js';
@@ -20,8 +20,12 @@ export { validatePackage, formatIssues, hasErrors } from './validate.js';
 export { createPackage, packageEntries, readPackage } from './package.js';
 export type { TarEntry } from './util/tar.js';
 export {
+	archiveAgent,
 	createAgent,
 	deleteAgent,
+	publishAgent,
+	unarchiveAgent,
+	unpublishAgent,
 	exportPackage,
 	getAgent,
 	importPackage,
@@ -39,4 +43,4 @@ export {
 export { TARGETS, DEFAULT_TARGET, getTarget, type Target, type TargetDefinition, type TargetSchemas } from './targets.js';
 export { pullPackage, type PullResult, type PulledFile } from './pull.js';
 export type { CustomToolBody, SkillBody, TaskBody, ToolDescriptor } from './schema/package.js';
-export type { AgentConfig, Features, Integration, VectorStore } from './schema/config.js';
+export type { AgentConfig, ApprovalRoute, Features, HumanReview, Integration, ReviewCommon, ToolGuardrail, VectorStore } from './schema/config.js';

@@ -2,10 +2,18 @@
 
 ## Unreleased
 
+- **Target `n8n@3.4.1`** (verified on n8n Cloud 3.4.1), now the default:
+  - `workflow` tool guardrails: `.guardrail({ kind: 'workflow', id, workflow })` packages the check workflow.
+  - `approvalRoute` on custom, node and workflow tools and MCP servers.
+  - Human review: `.humanReview(…)`. Off by default in n8n; its shapes are read from n8n and not verified by an import.
+  - Skill files: any file in a skill folder, binary included, and `Skill.file(path, content)`. On this target a
+    folder's `.txt` references keep their names instead of becoming `.md`, and files are sorted by path.
+  - `publishAgent`, `unpublishAgent`, `archiveAgent`, `unarchiveAgent`, and the CLI commands `publish`, `unpublish`,
+    `archive` and `unarchive`.
 - **Published on the public npm registry as `@subworkflow/n8n-agents-sdk`.**
 - Released under the MIT License.
-- Examples and docs use the `n8n@3.4.0` target, with `@n8n/agents` and `@n8n/workflow-sdk` 1.4.0.
-- **The default target is now `n8n@3.4.0`** (was `n8n@3.2.2`). For an older instance, set `.target(…)`.
+- Examples and docs use the `n8n@3.4.1` target, with `@n8n/agents` and `@n8n/workflow-sdk` 1.4.1. The default target
+  moved from `n8n@3.2.2`: for an older instance, set `.target(…)`.
 
 ## 0.3.0
 

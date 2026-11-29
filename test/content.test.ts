@@ -43,7 +43,7 @@ describe('in-memory content', () => {
 		const a = pkg.agents[0]!;
 		assert.equal(a.config.instructions, 'You add numbers.');
 		const s = Object.values(a.skills)[0]!;
-		assert.deepEqual(s, { name: 'maths', description: 'Arithmetic: sums', instructions: 'Use the add tool.', references: [{ path: 'references/table.md', content: '1+1=2' }] });
+		assert.deepEqual(s, { name: 'maths', description: 'Arithmetic: sums', instructions: 'Use the add tool.', references: [{ path: 'references/table.txt', content: '1+1=2' }] });
 		assert.equal(a.tools.add!.code, toolCode);
 		assert.equal(Object.values(a.tasks)[0]!.objective, 'Add 2 and 3.');
 		assert.equal(Object.keys(readPackage(createPackage(pkg))).length > 0, true);

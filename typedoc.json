@@ -29,7 +29,8 @@
 		"taskBody",
 		"BuildContext",
 		"NodeJson",
-		"vectorStore"
+		"vectorStore",
+		"toolGuardrail"
 	],
 	"treatWarningsAsErrors": true
 }

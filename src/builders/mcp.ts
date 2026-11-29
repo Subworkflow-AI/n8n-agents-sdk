@@ -1,4 +1,4 @@
-import type { McpServer } from '../schema/config.js';
+import type { ApprovalRoute, McpServer } from '../schema/config.js';
 import { BuildContext } from './context.js';
 import { CredentialRef } from './credential.js';
 
@@ -53,6 +53,11 @@ export class Mcp {
 	}
 	block(tool: string) {
 		return this.tool(tool, 'blocked');
+	}
+	/** n8n 3.4.1+: who approves the tools that need approval, beyond the person in the conversation. */
+	approvalRoute(route: ApprovalRoute) {
+		this.cfg.approvalRoute = route;
+		return this;
 	}
 	/** e.g. "@n8n/mcp-registry.github" for servers from n8n's registry. */
 	registry(nodeTypeName: string) {

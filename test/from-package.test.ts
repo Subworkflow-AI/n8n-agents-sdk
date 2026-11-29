@@ -12,7 +12,8 @@ const hasRealExports = existsSync(realPackages);
 const example = path.join(root, 'examples/lead-qualifier');
 type Json = Record<string, unknown>;
 const errors = (issues: ReturnType<typeof validatePackage>) => issues.filter((i) => i.level === 'error');
-const agentFiles = (files: Json) => Object.fromEntries(Object.entries(files).filter(([p]) => p.endsWith('/agent.json')));
+// Keyed by agent ID: n8n hyphenates spaces in folder names and the SDK drops them. Imports follow the manifest.
+const agentFiles = (files: Json) => Object.fromEntries(Object.entries(files).filter(([p]) => p.endsWith('/agent.json')).map(([, v]) => [(v as { id: string }).id, v]));
 const credReqs = (files: Json) =>
 	((files['manifest.json'] as { requirements?: { credentials?: { id: string; name: string; type: string }[] } }).requirements?.credentials ?? [])
 		.map((c) => `${c.id}|${c.name}|${c.type}`)
@@ -27,7 +28,8 @@ describe('Agent.fromPackage: unchanged agents rebuild exactly', { skip: !hasReal
 			const rebuilt = readPackage(createPackage(pkg));
 			assert.deepEqual(agentFiles(rebuilt), agentFiles(original), 'agent.json bodies');
 			assert.deepEqual(credReqs(rebuilt), credReqs(original), 'credential requirements');
-			const wf = (files: Json) => Object.fromEntries(Object.entries(files).filter(([p]) => p.includes('workflow')));
+			// By folder ID and file name, for the same reason as agentFiles.
+			const wf = (files: Json) => Object.fromEntries(Object.entries(files).filter(([p]) => p.startsWith('workflows/')).map(([p, v]) => [p.replace(/^workflows\/.*-([^/-]+)\//, '$1/'), v]));
 			assert.deepEqual(wf(rebuilt), wf(original), 'packaged workflows (node IDs, versions)');
 		});
 });

@@ -6,6 +6,7 @@ import type { AgentConfig } from '../schema/config.js';
 import type { CustomToolBody, SkillBody, TaskBody } from '../schema/package.js';
 import { readPackage } from '../package.js';
 import { DEFAULT_TARGET, getTarget, TARGETS, type Target } from '../targets.js';
+import { workflowIdsIn } from '../validate.js';
 import { CredentialRef } from './credential.js';
 import type { CompiledWorkflow } from './workflow.js';
 
@@ -87,14 +88,14 @@ export function parsePackage(input: Uint8Array | ArrayBuffer | Record<string, un
 			const body = own ?? (Object.hasOwn(skillEntries, s.id) ? skillEntries[s.id] : undefined);
 			if (body) skills[s.id] = body;
 		}
-		const toolWorkflowIds = new Set((a.config.tools ?? []).flatMap((t) => (t.type === 'workflow' && t.workflowId ? [t.workflowId] : [])));
+		const usedWorkflows = new Set(workflowIdsIn(a.config));
 		const base: AgentBase = {
 			config: structuredClone(a.config),
 			tools: structuredClone((a.tools ?? {}) as Record<string, CustomToolBody>),
 			skills: structuredClone(skills),
 			tasks: structuredClone((a.tasks ?? {}) as Record<string, TaskBody>),
 			credentials: new Map([...credRefs].filter(([id]) => used.has(id))),
-			workflows: workflows.filter((w) => toolWorkflowIds.has(w.id)),
+			workflows: workflows.filter((w) => usedWorkflows.has(w.id)),
 			availableInMCP: a.availableInMCP ?? false,
 		};
 		return { id: a.id, name: a.name, base };

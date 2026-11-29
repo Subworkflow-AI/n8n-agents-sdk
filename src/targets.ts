@@ -26,7 +26,7 @@ const target = (n8nVersion: string, agents: string, zod: string, features: Featu
  * One entry per n8n version we have verified against. `agents` / `zod` are the versions bundled in that
  * n8n release: custom tools are described with them locally and run against them in n8n's sandbox.
  */
-export const TARGETS: Record<'n8n@3.0.1' | 'n8n@3.2.2' | 'n8n@3.4.0', TargetDefinition> = {
+export const TARGETS: Record<'n8n@3.0.1' | 'n8n@3.2.2' | 'n8n@3.4.0' | 'n8n@3.4.1', TargetDefinition> = {
 	'n8n@3.0.1': target('3.0.1', '1.0.1', '3.25.76', {
 		webhookChannel: false,
 		toolGuardrails: false,
@@ -35,6 +35,9 @@ export const TARGETS: Record<'n8n@3.0.1' | 'n8n@3.2.2' | 'n8n@3.4.0', TargetDefi
 		guardrailScopeOptional: false,
 		legacyGuardrailKinds: true,
 		observationalWindowShares: false,
+		workflowGuardrail: false,
+		humanReview: false,
+		skillFiles: false,
 	}),
 	'n8n@3.2.2': target('3.2.2', '1.2.1', '3.25.76', {
 		webhookChannel: true,
@@ -44,6 +47,9 @@ export const TARGETS: Record<'n8n@3.0.1' | 'n8n@3.2.2' | 'n8n@3.4.0', TargetDefi
 		guardrailScopeOptional: false,
 		legacyGuardrailKinds: true,
 		observationalWindowShares: false,
+		workflowGuardrail: false,
+		humanReview: false,
+		skillFiles: false,
 	}),
 	// Verified 2026-11-25 on Cloud 3.4.0 (offered as beta). 3.3.0 was never run, so it has no target.
 	'n8n@3.4.0': target('3.4.0', '1.4.0', '3.25.76', {
@@ -54,11 +60,27 @@ export const TARGETS: Record<'n8n@3.0.1' | 'n8n@3.2.2' | 'n8n@3.4.0', TargetDefi
 		guardrailScopeOptional: true,
 		legacyGuardrailKinds: false,
 		observationalWindowShares: true,
+		workflowGuardrail: false,
+		humanReview: false,
+		skillFiles: false,
+	}),
+	// Verified 2026-11-29 on Cloud 3.4.1, except human review (off on that instance: see `approvalRoute` in schema/config).
+	'n8n@3.4.1': target('3.4.1', '1.4.1', '3.25.76', {
+		webhookChannel: true,
+		toolGuardrails: true,
+		skillDescriptionMax: 1024,
+		skillsInPackage: 'skill-entries',
+		guardrailScopeOptional: true,
+		legacyGuardrailKinds: false,
+		observationalWindowShares: true,
+		workflowGuardrail: true,
+		humanReview: true,
+		skillFiles: true,
 	}),
 };
 
 export type Target = keyof typeof TARGETS;
-export const DEFAULT_TARGET: Target = 'n8n@3.4.0';
+export const DEFAULT_TARGET: Target = 'n8n@3.4.1';
 
 export function getTarget(target: string): TargetDefinition {
 	if (!(target in TARGETS)) {

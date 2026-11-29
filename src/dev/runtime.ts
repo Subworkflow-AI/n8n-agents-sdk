@@ -7,6 +7,7 @@
  * Not yet: vector stores, web search, guardrails, channels, observational/episodic memory.
  */
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { decodeBase64 } from '../core/content.js';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -215,13 +216,14 @@ export async function createLocalAgent(compiled: CompiledAgent, options: LocalAg
 		rmSync(dir, { recursive: true, force: true });
 		for (const s of skills) {
 			const sd = path.join(dir, s.name.replace(/[^A-Za-z0-9_-]+/g, '-') || 'skill');
-			mkdirSync(path.join(sd, 'references'), { recursive: true });
+			mkdirSync(sd, { recursive: true });
 			writeFileSync(path.join(sd, 'SKILL.md'), `---\nname: ${JSON.stringify(s.name)}\ndescription: ${JSON.stringify(s.description)}\n---\n\n${s.instructions}\n`);
 			for (const r of s.references ?? []) {
 				// Never write outside the skill's folder, whatever the reference path says.
 				const target = path.resolve(sd, r.path);
-				if (!target.startsWith(path.resolve(sd, 'references') + path.sep)) throw new Error(`skill ${s.name}: reference path leaves its folder: ${r.path}`);
-				writeFileSync(target, r.content);
+				if (!target.startsWith(path.resolve(sd) + path.sep) || target === path.resolve(sd, 'SKILL.md')) throw new Error(`skill ${s.name}: reference path leaves its folder: ${r.path}`);
+				mkdirSync(path.dirname(target), { recursive: true });
+				writeFileSync(target, r.isBinary ? decodeBase64(r.content) : r.content);
 			}
 		}
 		agent.skills(loadRuntimeSkillSourceFromDirectory(dir));

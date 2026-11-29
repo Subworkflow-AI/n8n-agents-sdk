@@ -62,7 +62,7 @@ sub-agent that delegates back to itself.
 
 ## Targets
 
-Agents are in preview and the format changes between n8n releases. A **target** (`n8n@3.4.0`, `n8n@3.2.2`, `n8n@3.0.1`) is
+Agents are in preview and the format changes between n8n releases. A **target** (`n8n@3.4.1`, `n8n@3.4.0`, `n8n@3.2.2`, `n8n@3.0.1`) is
 one tested release: which options exist, their limits, and how the package is laid out. Validation checks against
 the target you build for. See [Targets and n8n versions](./08-targets).
 

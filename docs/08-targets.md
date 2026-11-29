@@ -5,28 +5,37 @@ been tested against. It decides what's valid, the limits, and how the package is
 
 | Target | `@n8n/agents` | `zod` | Default |
 |---|---|---|---|
-| `n8n@3.4.0` | 1.4.0 | 3.25.76 | yes |
+| `n8n@3.4.1` | 1.4.1 | 3.25.76 | yes |
+| `n8n@3.4.0` | 1.4.0 | 3.25.76 | |
 | `n8n@3.2.2` | 1.2.1 | 3.25.76 | |
 | `n8n@3.0.1` | 1.0.1 | 3.25.76 | |
 
-Pick it with `.target('n8n@3.2.2')`. Without one, the agent builds for the default, 3.4.0. If your instance runs an
+Pick it with `.target('n8n@3.2.2')`. Without one, the agent builds for the default, 3.4.1. If your instance runs an
 older release, set the target.
 There's no 3.3 target: on 3.3.0 we've only checked the agents API read routes (the routes behind `list` and `get`
 return the same shapes as on 3.4.0). For 3.3, use 3.2.2.
 
 ## What differs
 
-| | n8n 3.0.1 | n8n 3.2.2 | n8n 3.4.0 |
-|---|---|---|---|
-| Skills in a package | Inside `agent.json`, belonging to the agent | Separate `skills/<name>-<id>/skill.json` files, belonging to the project | as 3.2.2 |
-| Skill names | | Unique in the project (import fails with 422 otherwise) | as 3.2.2 |
-| Skill description | 512 characters | 1024 characters | 1024 characters |
-| Webhook channel | no | yes | yes |
-| Tool guardrails | no | yes (checked on publish, not applied at run time) | yes |
-| Guardrail `stage` and `tools` | | required | optional: leaving them out covers every stage and every tool |
-| `customRegex`, `customPrompt` guardrails | | yes | **removed** (import fails with 400) |
-| `observationalMemory.windowShares` | | no | yes |
-| Agents API (list, get, update, delete) | no | no | yes, see [`list`, `get`, `delete`](./15-cli-reference#list) |
+| | n8n 3.0.1 | n8n 3.2.2 | n8n 3.4.0 | n8n 3.4.1 |
+|---|---|---|---|---|
+| Skills in a package | Inside `agent.json`, belonging to the agent | Separate `skills/<name>-<id>/skill.json` files, belonging to the project | as 3.2.2 | as 3.4.0 |
+| Skill names | | Unique in the project (import fails with 422 otherwise) | as 3.2.2 | as 3.4.0 |
+| Skill description | 512 characters | 1024 characters | 1024 characters | as 3.4.0 |
+| Webhook channel | no | yes | yes | as 3.4.0 |
+| Tool guardrails | no | yes (checked on publish, not applied at run time) | yes | as 3.4.0 |
+| Guardrail `stage` and `tools` | | required | optional: leaving them out covers every stage and every tool | as 3.4.0 |
+| `customRegex`, `customPrompt` guardrails | | yes | **removed** (import fails with 400) | as 3.4.0 |
+| `observationalMemory.windowShares` | | no | yes | as 3.4.0 |
+| Agents API (list, get, update, delete) | no | no | yes, see [`list`, `get`, `delete`](./15-cli-reference#list) | also publish, unpublish, archive |
+| `workflow` tool guardrail | no | no | no | yes |
+| `approvalRoute`, `hitlConfigurations` (human review) | no | no | no | yes, off by default |
+| Skill files | `references/*.md` | `references/*.md` | `references/*.md` | any file, binary included |
+| Skill file limits | 20 files, 64K characters each, 256K in all | as 3.0.1 | as 3.0.1 | 500 files, 1 MiB each, 2 MiB in all |
+
+n8n 3.4.1 is a larger release than its number suggests. Everything in the table for it was checked by importing into
+n8n Cloud 3.4.1 and exporting again, except human review: that instance has it turned off and refuses such an agent
+("Human review is not enabled on this instance"), so the SDK's shapes for it come from reading n8n.
 
 A package built for 3.0.1 that contains skills doesn't import on 3.2.2 (400), and a 3.2.2 package doesn't import on
 3.0.1. Build for the version you import into.
@@ -43,6 +52,9 @@ n8n@3.2.2 (@n8n/agents 1.2.1)
   files: manifest.json, agents/helpdesk-XRKI7Yiy9UpHapdJ/agent.json, agents/helpdesk-XRKI7Yiy9UpHapdJ/agent-metadata.json, skills/password-resets-skill_351654679c6a79a7/skill.json
   valid
 n8n@3.4.0 (@n8n/agents 1.4.0)
+  files: manifest.json, agents/helpdesk-XRKI7Yiy9UpHapdJ/agent.json, agents/helpdesk-XRKI7Yiy9UpHapdJ/agent-metadata.json, skills/password-resets-skill_351654679c6a79a7/skill.json
+  valid
+n8n@3.4.1 (@n8n/agents 1.4.1)
   files: manifest.json, agents/helpdesk-XRKI7Yiy9UpHapdJ/agent.json, agents/helpdesk-XRKI7Yiy9UpHapdJ/agent-metadata.json, skills/password-resets-skill_351654679c6a79a7/skill.json
   valid
 ```

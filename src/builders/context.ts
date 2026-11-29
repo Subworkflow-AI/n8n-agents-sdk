@@ -1,5 +1,6 @@
 import { contentToText, file, FileRef, type Content } from '../core/content.js';
 import type { SourceFiles } from '../core/files.js';
+import { DEFAULT_TARGET, type Target } from '../targets.js';
 import type { CredentialRef } from './credential.js';
 
 export type IssueLevel = 'error' | 'warning' | 'info';
@@ -18,6 +19,8 @@ export class BuildContext {
 		private readonly source: SourceFiles | undefined,
 		readonly agentId: string,
 		readonly agentName: string,
+		/** The package's n8n version. */
+		readonly target: Target = DEFAULT_TARGET,
 	) {}
 
 	/** The build's file source (throws if there is none). */

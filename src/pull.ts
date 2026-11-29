@@ -242,9 +242,18 @@ export function pullPackage(files: Record<string, unknown>, options: { rootAgent
 			const dir = `skills/${safeName(skillSlug(body.name))}`;
 			const fm = (k: string, val: string) => `${k}: ${/^[\w .,()/-]*$/.test(val) && val.trim() === val ? val : JSON.stringify(val)}`;
 			out.push({ path: `${dir}/SKILL.md`, content: `---\n${fm('name', body.name)}\n${fm('description', body.description)}\n---\n\n${body.instructions}\n` });
-			for (const r of body.references ?? []) out.push({ path: `${dir}/references/${r.path.slice('references/'.length).split('/').map(safeRefPart).join('/')}`, content: r.content });
+			// Files a folder can't carry back (binary, or a name that isn't safe on disk) are written into the source.
+			const inline: string[] = [];
+			for (const r of body.references ?? []) {
+				const safe = r.path.split('/').map(safeRefPart).join('/');
+				if (r.isBinary) {
+					imports.add('base64');
+					inline.push(`.file(${str(r.path)}, base64(${str(r.content)}))`);
+				} else if (safe !== r.path && !r.path.startsWith('references/')) inline.push(`.file(${str(r.path)}, ${str(r.content)})`);
+				else out.push({ path: `${dir}/${safe}`, content: r.content });
+			}
 			imports.add('skill');
-			chain.push(`.skill(skill(${str(`./${dir}`)}).id(${str(s.id)}))`);
+			chain.push(`.skill(skill(${str(`./${dir}`)}).id(${str(s.id)})${inline.join('')})`);
 		}
 		done('skills');
 
@@ -301,10 +310,29 @@ export function pullPackage(files: Record<string, unknown>, options: { rootAgent
 			if (rc.toolCallConcurrency !== undefined) chain.push(`.toolCallConcurrency(${num(rc.toolCallConcurrency, 'toolCallConcurrency')})`);
 			if (rc.maxIterations !== undefined) chain.push(`.maxIterations(${num(rc.maxIterations, 'maxIterations')})`);
 			if (rc.guardrails?.budget) chain.push(`.budget(${lit(rc.guardrails.budget, 2)})`);
-			for (const g of rc.guardrails?.tools ?? []) chain.push(`.guardrail(${lit(g, 2)})`);
+			for (const g of rc.guardrails?.tools ?? []) {
+				if (g.kind === 'workflow' && Object.hasOwn(workflows, g.workflowId)) {
+					const { workflowId, ...rest } = g;
+					const fields = Object.entries(rest).map(([k, val]) => `${key(k)}: ${lit(val, 2)}`);
+					chain.push(`.guardrail({ ${fields.join(', ')}, workflow: ${wfVar(workflowId)} })`);
+				} else chain.push(`.guardrail(${lit(g, 2)})`);
+			}
 			const webSearchRaw = rc.webSearch && !rc.webSearch.enabled && Object.keys(rc.webSearch).length > 1;
 			if (!webSearchRaw) done('config');
 		}
+		for (const r of c.hitlConfigurations ?? []) {
+			if (r.method === 'workflow' && Object.hasOwn(workflows, r.workflowId)) {
+				const { workflowId, ...rest } = r;
+				const fields = Object.entries(rest).map(([k, val]) => `${key(k)}: ${lit(val, 2)}`);
+				chain.push(`.humanReview({ ${fields.join(', ')}, workflow: ${wfVar(workflowId)} })`);
+			} else if (r.method === 'channel') {
+				const { credentialId, ...rest } = r;
+				const fields = Object.entries(rest).map(([k, val]) => `${key(k)}: ${lit(val, 2)}`);
+				const ref = credentialId ? `, credential: ${cred(credentialId)}` : '';
+				chain.push(`.humanReview({ ${fields.join(', ')}${ref} })`);
+			} else chain.push(`.humanReview(${lit(r, 2)})`);
+		}
+		done('hitlConfigurations');
 		if (a.availableInMCP) chain.push('.availableInMCP()');
 
 		// Whatever is left is passed through untouched. Empty lists and an empty providerTools are left out: n8n treats
@@ -321,7 +349,11 @@ export function pullPackage(files: Record<string, unknown>, options: { rootAgent
 	};
 
 	function toolCall(t: ToolRef, a: PackageAgentFile): string {
-		const flags = [t.enabled !== undefined && `enabled: ${bool(t.enabled, 'tool.enabled')}`, t.requireApproval !== undefined && `requireApproval: ${bool(t.requireApproval, 'tool.requireApproval')}`].filter(Boolean) as string[];
+		const flags = [
+			t.enabled !== undefined && `enabled: ${bool(t.enabled, 'tool.enabled')}`,
+			t.requireApproval !== undefined && `requireApproval: ${bool(t.requireApproval, 'tool.requireApproval')}`,
+			t.approvalRoute !== undefined && `approvalRoute: ${lit(t.approvalRoute, 2)}`,
+		].filter(Boolean) as string[];
 		if (t.type === 'custom') {
 			const body = Object.hasOwn(a.tools, t.id) ? a.tools[t.id] : undefined;
 			imports.add('customTool');
@@ -348,7 +380,7 @@ export function pullPackage(files: Record<string, unknown>, options: { rootAgent
 			return `nodeTool({ name: ${str(t.name)}${t.description !== undefined ? `, description: ${str(t.description)}` : ''}, type: ${str(t.node.nodeType)}, version: ${num(t.node.nodeTypeVersion, 'nodeTypeVersion')}${params}${creds}${flags.length ? `, ${flags.join(', ')}` : ''} })`;
 		}
 		imports.add('workflowTool');
-		const { type: _t, workflow, workflowId, enabled: _e, requireApproval: _r, ...rest } = t;
+		const { type: _t, workflow, workflowId, enabled: _e, requireApproval: _r, approvalRoute: _a, ...rest } = t;
 		const packaged = workflowId && Object.hasOwn(workflows, workflowId) ? workflows[workflowId] : undefined;
 		const fields = [
 			packaged && workflowId ? `workflow: ${wfVar(workflowId)}` : `workflow: ${str(workflow)}`,
@@ -382,6 +414,7 @@ export function pullPackage(files: Record<string, unknown>, options: { rootAgent
 			for (const [tool, p] of Object.entries(s.toolPermissions.tools ?? {}))
 				call += p === 'blocked' ? `.block(${str(tool)})` : p === 'require_approval' ? `.requireApproval(${str(tool)})` : `.allow(${str(tool)})`;
 		}
+		if (s.approvalRoute) call += `.approvalRoute(${lit(s.approvalRoute, 2)})`;
 		if (s.metadata?.nodeTypeName) call += `.registry(${str(s.metadata.nodeTypeName)})`;
 		if (s.connectionTimeoutMs !== undefined) call += `.timeout(${num(s.connectionTimeoutMs, 'connectionTimeoutMs')})`;
 		return call;

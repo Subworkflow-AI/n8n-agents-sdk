@@ -6,7 +6,7 @@
 import { Agent, AI_GATEWAY, Channel, credential, customTool, file, mcp, nodeTool, skill, Task, workflowTool } from '@subworkflow/n8n-agents-sdk';
 
 export default new Agent('Shop assistant')
-	.target('n8n@3.4.0')
+	.target('n8n@3.4.1')
 	.model('anthropic/claude-sonnet-4-5', AI_GATEWAY)           // or credential('Anthropic', 'anthropicApi')
 	.instructions(file('./instructions.md'))
 	.tool(customTool('./tools/order-total.ts'))
@@ -55,7 +55,7 @@ const source = pullPackage(readPackage(bytes));            // { files: [{ path, 
 | `agent.ts` | The agent (default export) |
 | `instructions.md` | `file('./instructions.md')` |
 | `tools/*.ts` | Custom tools (`export default new Tool(...)` from `@n8n/agents`) |
-| `skills/<name>/SKILL.md`, `references/*.md` | Skills |
+| `skills/<name>/SKILL.md`, `references/*.md` (any file on 3.4.1) | Skills |
 | `agent.mocks.ts` | Mocks for `dev` and `test` |
 | `agent.evals.ts` | Cases for `test` |
 | `agent.cassettes/` | Recorded runs. Commit them |

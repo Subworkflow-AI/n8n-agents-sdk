@@ -75,6 +75,28 @@ later and scope `agent:read`.
 Deletes an agent right away, even a published one with live channels. Needs n8n 3.3 or later and scope
 `agent:delete`. Skills the agent used may stay behind in the project.
 
+## `publish <agentId>`
+
+Publishes the agent's current draft. n8n refuses (422) and says why if it can't, for example when a workflow the
+agent uses isn't published. Needs n8n 3.4.1 or later and scope `agent:publish`.
+
+| Option | Does |
+|---|---|
+| `--version-id <id>` | Publish this saved version instead of the draft |
+| `--instance <name>` | Which instance |
+
+## `unpublish <agentId>`
+
+Stops the published version and disconnects its live channels. Needs n8n 3.4.1 or later and scope `agent:unpublish`.
+
+## `archive <agentId>`
+
+Archives an agent. Needs n8n 3.4.1 or later and scope `agent:delete`.
+
+## `unarchive <agentId>`
+
+Restores an archived agent. It stays unpublished.
+
 ## `inspect <package.n8np>`
 
 Lists a package's files and validates its agents against the n8n version the package came from.
