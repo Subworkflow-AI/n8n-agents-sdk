@@ -5,7 +5,7 @@ been tested against. It decides what's valid, the limits, and how the package is
 
 | Target | `@n8n/agents` | `zod` | Default |
 |---|---|---|---|
-| `n8n@3.7.5` (not verified yet) | 1.7.4 | 4.6.7 | |
+| `n8n@3.7.5` | 1.7.4 | 4.6.7 | |
 | `n8n@3.6.8` | 1.6.6 | 3.25.76 | yes |
 | `n8n@3.4.1` | 1.4.1 | 3.25.76 | |
 | `n8n@3.4.0` | 1.4.0 | 3.25.76 | |
@@ -40,7 +40,9 @@ return the same shapes as on 3.4.0). For 3.3, use 3.2.2.
 | Slack `chatAllowlist` | no | no | no | no | no | yes |
 | Tool names `find_tools`, `call_tool` refused | no | no | no | no | no | yes |
 
-The n8n 3.7.5 column comes from n8n's source. It hasn't been checked against a 3.7 instance.
+The n8n 3.7.5 additions were checked on n8n Cloud 3.7.5: imported, exported again and, for model guardrails, run. The
+Slack allowlist was only imported and exported, on a channel that wasn't connected. `stage: 'both'` on a tool guardrail
+was imported and published, but not seen acting on a tool call.
 
 n8n 3.4.1 is a larger release than its number suggests. Everything in the table for it was checked by importing into
 n8n Cloud 3.4.1 and exporting again, except human review: that instance has it turned off and refuses such an agent

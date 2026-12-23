@@ -97,7 +97,11 @@ model's answer on the way out. It takes the same kinds as `.guardrail`, without 
 ```
 
 That version also lets any guardrail run at `stage: 'both'`, lets a `workflow` guardrail run after a call, and gives
-the check workflow a `stage` field. All of this is *read from n8n's source*.
+the check workflow a `stage` field. For a model call, `toolName` is `model` and `input` is the text being checked.
+
+On n8n Cloud 3.7.5, a `redact` keyword reached the model as `<KEYWORD>`, and `block` stopped the run on either side of
+the model call. **A blocked run still ends with status `success`**: over the API its `response` is an empty string and
+its token counts are `null`, even when the model had already been called. Treat an empty answer as a possible block.
 
 ## What it compiles to
 

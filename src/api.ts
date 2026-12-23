@@ -216,7 +216,7 @@ const agentRoute = (agentId: string) => `/agents/${encodeURIComponent(agentId)}`
 export type RunStatus = 'running' | 'success' | 'error' | 'cancelled' | 'interrupted' | 'awaiting';
 export type RunUsage = { promptTokens: number | null; completionTokens: number | null; totalTokens: number | null; cost: number | null };
 export type AgentRun = {
-	/** The final text. */
+	/** The final text. Empty when a guardrail blocked the run, which still counts as `success`. */
 	response: string;
 	/** Pass it back to `runAgent` to continue the conversation. */
 	sessionId: string;

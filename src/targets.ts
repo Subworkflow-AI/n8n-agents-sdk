@@ -125,7 +125,8 @@ export const TARGETS: Record<'n8n@3.0.1' | 'n8n@3.2.2' | 'n8n@3.4.0' | 'n8n@3.4.
 		slackAllowlist: false,
 		reservedToolNames: false,
 	}),
-	// NOT VERIFIED: written from n8n 3.7.5's source, never run on a 3.7 instance. Don't release it before that.
+	// Verified 2026-12-23 on Cloud 3.7.5 (import, export, publish, model guardrails during runs), except human review,
+	// guardrail `response: 'approval'` and a connected Slack channel with an allowlist.
 	'n8n@3.7.5': target('3.7.5', '1.7.4', '4.6.7', {
 		webhookChannel: true,
 		toolGuardrails: true,

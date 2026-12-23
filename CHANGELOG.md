@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
-- **Target `n8n@3.7.5`**, written from n8n's source and **not yet verified on a 3.7 instance**. The default stays
-  `n8n@3.6.8`.
+- **Target `n8n@3.7.5`**, verified on n8n Cloud 3.7.5: import, export, publish, and model guardrails during runs. The
+  default stays `n8n@3.6.8`.
   - `.modelGuardrail(…)`: guardrails on what goes into and comes out of the model.
   - Guardrail `stage: 'both'`, and `workflow` guardrails after a call. A check workflow also receives `stage`.
   - Slack `chatAllowlist`.
