@@ -6,9 +6,13 @@
 project has an `.npmrc` that sends the `@subworkflow` scope to another registry, remove that line: the package is on
 the public npm registry.
 
-**`ERESOLVE` about `zod`.** `@n8n/agents` pins zod 3.25.76. A project that uses zod 4 (Better Auth, for example)
-can't also install `@n8n/agents` at its root. Use `/core`, which needs only zod and accepts 3.25 or 4, and keep the
+**`ERESOLVE` about `zod`.** `@n8n/agents` decides which zod you can install: 1.6.6 (n8n 3.6.8) and earlier pin zod
+3.25.76, and 1.7.4 (n8n 3.7.5) needs zod 4.6.7 or later. Change both together. A project that needs the other zod (Better
+Auth uses zod 4, for example) can't also install `@n8n/agents` at its root. Use `/core`, which needs only zod and accepts 3.25 or 4, and keep the
 Node features (CLI, custom tool files, `dev`, `test`) in a separate folder with its own `package.json`.
+
+**`EBADENGINE` about `@n8n/agents`.** Version 1.7.4 asks for Node 26. The SDK's own tests pass with it on Node 24, where
+npm only warns.
 
 ## Importing
 

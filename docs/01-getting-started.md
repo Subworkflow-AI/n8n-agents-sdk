@@ -21,6 +21,9 @@ n8n 3.6.8:
 npm i -D @subworkflow/n8n-agents-sdk @n8n/agents@1.6.6 zod@3.25.76 tsx
 ```
 
+For n8n 3.7.5, install `@n8n/agents@1.7.4 zod@4.6.7` instead and add `.target('n8n@3.7.5')` to your agents.
+`@n8n/agents` 1.7.4 asks for Node 26.
+
 `@n8n/agents` and `zod` are only needed for the Node features (the CLI, custom tool files, local runs and evals).
 Building in a Cloudflare Worker or a browser needs neither: see [Workers and browsers](./14-workers-and-browsers).
 

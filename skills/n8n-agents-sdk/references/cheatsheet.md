@@ -43,6 +43,15 @@ agent
 	.responsesApi();                                                         // azure-openai models only
 ```
 
+## n8n 3.7.5 options
+
+```ts
+agent
+	.modelGuardrail({ kind: 'pii', id: 'pii_in', type: 'all', stage: 'before', response: 'redact' })  // no stage: before and after
+	.guardrail({ kind: 'secretKeys', id: 'keys', permissiveness: 'strict', stage: 'both' })
+	.channel(Channel.slack({ messagingExperience: 'agent', chatAllowlist: [{ kind: 'identity', id: 'U123', name: 'Ann' }] }));
+```
+
 ## Commands
 
 ```sh

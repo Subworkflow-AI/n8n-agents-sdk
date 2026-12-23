@@ -105,6 +105,9 @@ it costs model tokens. To try an agent locally, use [`dev`](#dev-agent-ts). n8n 
 published or that uses anything needing approval. Exits 1 if the run doesn't succeed; stopping the command stops the
 run. Needs n8n 3.5 or later and scope `agent:execute`, which an API key made before the upgrade doesn't have.
 
+A run that a guardrail blocked still counts as `success`: the answer is empty and the token counts are `null` (*observed
+on 3.7.5*). Check for an empty answer if you script this.
+
 | Option | Does |
 |---|---|
 | `-m`, `--message <text>` | The message (required) |
