@@ -20,6 +20,9 @@ Fluent builder → validate → `.n8np` → n8n public API import, for n8n Agent
 - `npm test` must pass; `npx tsc --noEmit` must be clean. Commit only when the test command exits 0.
 - **Releases:** bump `version` and add the CHANGELOG entry, then `npm publish` (public npm registry,
   `@subworkflow/n8n-agents-sdk`; `prepublishOnly` type-checks, builds and tests). MIT licensed: keep `LICENSE` and the `license` field.
+  npm may take a few minutes to list a new version. Once `npm view` shows it, tag the published commit
+  (`git tag -a vX.Y.Z -m "X.Y.Z: …"`, then push the tag), create the GitHub release (title `X.Y.Z`, body: the CHANGELOG
+  entry and the install line), and run the docs workflow (`gh workflow run docs.yml`).
 - **Docs** (`docs/`, VitePress, for GitHub Pages via `.github/workflows/docs.yml`, manual only for now). The site and
   the repo are public: write for outside readers. Every code sample is a file in `docs/examples/` included with
   `<<< @/…`, and `test/docs.test.ts` runs it and checks what the page claims. Push/pull examples run against a fetch
