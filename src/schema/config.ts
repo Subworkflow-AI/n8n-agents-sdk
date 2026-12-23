@@ -30,6 +30,12 @@ export type Features = {
 	humanReview: boolean;
 	/** Skill references may be any file, binary ones included, with higher limits (3.4.1+). Before: Markdown under references/. */
 	skillFiles: boolean;
+	/** Tool guardrail `response` and `approvalConfigurationId` (3.5+). */
+	guardrailResponse: boolean;
+	/** `config.sandboxEgress`: internet access from the agent's sandbox (3.5+). */
+	sandboxEgress: boolean;
+	/** `config.responsesApiEnabled`: Microsoft Foundry deployments on the Responses API (3.6+). */
+	responsesApi: boolean;
 };
 
 /** The union of every target's features, for types. Kinds removed later stay in, so old sources still type-check. */
@@ -44,6 +50,9 @@ export const LATEST_FEATURES: Features = {
 	workflowGuardrail: true,
 	humanReview: true,
 	skillFiles: true,
+	guardrailResponse: true,
+	sandboxEgress: true,
+	responsesApi: true,
 };
 
 export const MODEL_REGEX = /^[a-z0-9-]+\/(?:[a-z0-9._:@-]+\/)*[a-z0-9._:@-]+$/i;
@@ -358,28 +367,35 @@ const guardrailCommon = {
 	name: z.string().optional(),
 	stage: z.enum(['before', 'after']).optional(),
 	tools: z.array(guardrailTarget).min(1).optional(),
+	// 3.5+: the human review that `response: 'approval'` sends the flagged call to.
+	approvalConfigurationId: z.string().min(1).optional(),
 };
+// 3.5+: what happens to a flagged call. Pattern checks can redact the match; checks that judge the whole text can't.
+const redactable = z.enum(['block', 'redact', 'approval']).optional();
+const blockable = z.enum(['block', 'approval']).optional();
 const llmGuardrail = <T extends string>(kind: T) =>
-	z.object({ kind: z.literal(kind), prompt: z.string().optional(), threshold: z.number().min(0).max(1).optional(), ...guardrailCommon }).strict();
+	z.object({ kind: z.literal(kind), response: blockable, prompt: z.string().optional(), threshold: z.number().min(0).max(1).optional(), ...guardrailCommon }).strict();
 
 /** Every tool guardrail kind any target accepts. Per-target rules (kinds, required scope) are in `configSchemas`. */
 export const LEGACY_GUARDRAIL_KINDS = ['customRegex', 'customPrompt'] as const;
 
 export const toolGuardrail = z.discriminatedUnion('kind', [
-	z.object({ kind: z.literal('keywords'), keywords: z.array(z.string()).min(1), ...guardrailCommon }).strict(),
+	z.object({ kind: z.literal('keywords'), response: redactable, keywords: z.array(z.string()).min(1), ...guardrailCommon }).strict(),
 	z
 		.object({
 			kind: z.literal('pii'),
+			response: redactable,
 			type: z.enum(['all', 'selected']),
 			// 36 entity codes in 3.0.1 (EMAIL_ADDRESS, UK_NHS, US_SSN, ...); only the shape is checked here.
 			entities: z.array(z.string().regex(/^[A-Z][A-Z0-9_]*$/)).optional(),
 			...guardrailCommon,
 		})
 		.strict(),
-	z.object({ kind: z.literal('secretKeys'), permissiveness: z.enum(['strict', 'balanced', 'permissive']), ...guardrailCommon }).strict(),
+	z.object({ kind: z.literal('secretKeys'), response: redactable, permissiveness: z.enum(['strict', 'balanced', 'permissive']), ...guardrailCommon }).strict(),
 	z
 		.object({
 			kind: z.literal('urls'),
+			response: redactable,
 			allowedUrls: z.array(z.string()).optional(),
 			allowedSchemes: z.array(z.string()).optional(),
 			blockUserinfo: z.boolean().optional(),
@@ -390,6 +406,7 @@ export const toolGuardrail = z.discriminatedUnion('kind', [
 	z
 		.object({
 			kind: z.literal('customRegex'),
+			response: blockable,
 			regex: z.array(z.object({ name: z.string(), value: regexLiteral }).strict()).min(1),
 			...guardrailCommon,
 		})
@@ -400,7 +417,7 @@ export const toolGuardrail = z.discriminatedUnion('kind', [
 	llmGuardrail('customPrompt'),
 	// 3.4.1+: runs a check workflow before the call. It stops the call if any output item has `tripwireTriggered: true`,
 	// or if the workflow fails or takes over 30 s.
-	z.object({ kind: z.literal('workflow'), workflowId: z.string().min(1), ...guardrailCommon }).strict(),
+	z.object({ kind: z.literal('workflow'), response: blockable, workflowId: z.string().min(1), ...guardrailCommon }).strict(),
 ]);
 
 const budget = z
@@ -446,6 +463,8 @@ export function configSchemas(f: Features) {
 				.optional(),
 			toolCallConcurrency: z.number().int().min(1).max(100).optional(),
 			maxIterations: z.number().int().min(1).max(200).optional(),
+			...((f.sandboxEgress ? { sandboxEgress: z.boolean().optional() } : {}) as { sandboxEgress: z.ZodOptional<z.ZodBoolean> }),
+			...((f.responsesApi ? { responsesApiEnabled: z.boolean().optional() } : {}) as { responsesApiEnabled: z.ZodOptional<z.ZodBoolean> }),
 			guardrails: z
 				.object({
 					budget: budget.optional(),
@@ -521,6 +540,15 @@ export function configSchemas(f: Features) {
 				}
 				if (g.kind === 'pii' && g.type === 'selected' && !g.entities?.length)
 					issue(['config', 'guardrails', 'tools', n, 'entities'], 'required when type is "selected"');
+				if (!f.guardrailResponse) {
+					if (g.response !== undefined) issue([...at, 'response'], 'needs n8n 3.5 or later');
+					if (g.approvalConfigurationId !== undefined) issue([...at, 'approvalConfigurationId'], 'needs n8n 3.5 or later');
+				} else if (g.response === 'approval') {
+					const review = c.hitlConfigurations?.find((r) => r.id === g.approvalConfigurationId);
+					if (g.approvalConfigurationId === undefined) issue([...at, 'approvalConfigurationId'], 'required when response is "approval"');
+					else if (!review) issue([...at, 'approvalConfigurationId'], `no human review "${g.approvalConfigurationId}" in hitlConfigurations`);
+					else if (review.method === 'channel') issue([...at, 'approvalConfigurationId'], 'must be a workflow review: a channel review cannot receive guardrail flags');
+				} else if (g.approvalConfigurationId !== undefined) issue([...at, 'approvalConfigurationId'], 'only applies when response is "approval"');
 			});
 			const reviews = c.hitlConfigurations ?? [];
 			const dupReview = unique(reviews, (r) => r.id);

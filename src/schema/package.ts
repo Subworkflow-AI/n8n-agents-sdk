@@ -173,7 +173,8 @@ export const workflowMetadata = z.object({ versionId: z.string(), publishedVersi
 
 export const manifest = z
 	.object({
-		packageFormatVersion: z.literal('1'),
+		// '2' (3.5+) adds preferences and separately selected skills. '3' (3.7+) has another skill layout, not supported yet.
+		packageFormatVersion: z.enum(['1', '2']),
 		sourceN8nVersion: z.string().optional(),
 		sourceId: z.string().optional(),
 		agents: z.array(z.object({ id: z.string(), name: z.string(), target: z.string() }).strict()).optional(),

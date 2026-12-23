@@ -72,6 +72,22 @@ The call is stopped if any output item has `tripwireTriggered: true`, or if the 
 is packaged with the agent; leave `tools` out to check every tool. n8n 3.4.1 imports, exports and checks this on
 publish; how it behaves during a run is *read from n8n's source*.
 
+On n8n 3.6.8, `response` says what happens to a flagged call: `block` stops it, `redact` removes the match (only
+`keywords`, `pii`, `secretKeys` and `urls`), and `approval` sends it to a human review. Left out, `pii` and `secretKeys`
+redact and the others block.
+
+```ts
+.guardrail({ kind: 'pii', id: 'pii', type: 'all', response: 'block' })
+.humanReview({ id: 'policy_review', name: 'Policy', method: 'workflow', workflow: decisionWorkflow })
+.guardrail({ kind: 'urls', id: 'links', response: 'approval', approvalConfigurationId: 'policy_review' })
+```
+
+The review must be a `workflow` one, and human review is off by default in n8n.
+
+`.sandboxEgress(false)` (3.6.8) keeps the agent's sandbox off the public internet. Without it, the instance's policy
+decides, and an instance that turns egress off wins over `.sandboxEgress(true)`. `.responsesApi()` calls a Microsoft
+Foundry (`azure-openai/…`) deployment on the Responses API.
+
 ## What it compiles to
 
 `agent.toConfig()` returns the builder JSON. For the agent above:

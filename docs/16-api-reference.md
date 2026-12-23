@@ -19,6 +19,8 @@ modules, one per entry point:
 | Check and package | `validatePackage`, `hasErrors`, `formatIssues`, `createPackage`, `readPackage` |
 | Talk to n8n | `importPackage`, `exportPackage`, `instanceFromEnv`, `N8nApiError` |
 | Manage agents on n8n | `listAgents`, `getAgent`, `createAgent`, `updateAgent`, `publishAgent`, `unpublishAgent`, `archiveAgent`, `unarchiveAgent`, `deleteAgent` |
+| Run agents on n8n, see runs and versions | `runAgent`, `stopAgentExecution`, `listAgentExecutions`, `listAgentVersions`, `getAgentVersion` |
+| Manage skills on n8n | `listSkills`, `getSkill`, `createSkill`, `updateSkill`, `deleteSkill` |
 | Turn a package into source | `pullPackage`, `writePulled` |
 | Change a package | `Agent.fromPackage` |
 | Pick an n8n version | `TARGETS`, `DEFAULT_TARGET`, `getTarget` |

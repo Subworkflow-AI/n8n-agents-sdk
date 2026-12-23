@@ -7,7 +7,7 @@ import './node/host.js';
 
 import { getHost } from './core/host.js';
 import { nodeFiles } from './node/host.js';
-import { archiveAgent, deleteAgent, publishAgent, unarchiveAgent, unpublishAgent, exportPackage, getAgent, importPackage, instanceFromEnv, listAgents, N8nApiError, type ImportOptions, type ImportResult } from './api.js';
+import { archiveAgent, deleteAgent, deleteSkill, getAgentVersion, getSkill, listAgentExecutions, listAgentVersions, listSkills, publishAgent, runAgent, stopAgentExecution, unarchiveAgent, unpublishAgent, exportPackage, getAgent, importPackage, instanceFromEnv, listAgents, N8nApiError, type ImportOptions, type ImportResult, type RunStatus } from './api.js';
 import { loadAgent } from './load.js';
 import { createPackage, readPackage } from './package.js';
 import { DEFAULT_TARGET, getTarget, TARGETS } from './targets.js';
@@ -69,6 +69,26 @@ Commands
       --instance <name>
   unarchive <agentId>             Restore an archived agent, unpublished
       --instance <name>
+  run <agentId> -m <text>         Run the published agent on n8n and print its answer; its tools really run (n8n 3.5+;
+                                  agent:execute). Exits 1 if the run fails
+      --session <id>              Continue this session
+      --instance <name>, --json
+  stop <agentId> <executionId>    Stop a run (n8n 3.5+; agent:execute)
+      --instance <name>
+  executions <agentId>            List an agent's runs, newest first (n8n 3.5+; agent:read)
+      --session <id>, --status <running|success|error|cancelled|interrupted|awaiting>
+      --limit <n>                 How many (default 20)
+      --instance <name>, --json
+  versions <agentId>              List an agent's saved versions (n8n 3.5+; agent:read)
+      --version-id <id>           Print this version's config, tools and skills as JSON instead
+      --limit <n>                 How many (default 20)
+      --instance <name>, --json
+  skills                          List the skills on n8n (n8n 3.6+; the API key needs skill:list)
+      --instance <name>, --project <id>, --json
+  get-skill <skillId>             Print a skill and its files as JSON (n8n 3.6+; skill:read)
+      --instance <name>
+  delete-skill <skillId>          Delete a skill no agent uses (n8n 3.6+; skill:delete)
+      --instance <name>
   describe-tool <tool.ts>         Print a custom tool's { code, descriptor } as JSON, for CustomTool.fromSource()
                                   where tools can't be run (Workers, browsers)
 
@@ -85,6 +105,9 @@ const { values, positionals } = parseArgs({
 		instance: { type: 'string' },
 		project: { type: 'string' },
 		'version-id': { type: 'string' },
+		session: { type: 'string' },
+		status: { type: 'string' },
+		limit: { type: 'string' },
 		conflict: { type: 'string' },
 		publish: { type: 'string' },
 		credentials: { type: 'string' },
@@ -162,7 +185,24 @@ async function main() {
 		console.log(`${agents.length} agent(s)`);
 		return;
 	}
-	if (!input) throw new Error(['get', 'delete', 'publish', 'unpublish', 'archive', 'unarchive'].includes(command) ? `${command}: missing agent ID` : `${command}: missing file argument`);
+	if (command === 'skills') {
+		const skills = await listSkills(instanceFromEnv(values.instance), { ...(values.project && { projectId: values.project }) });
+		if (values.json) return console.log(JSON.stringify(skills, null, 2));
+		for (const s of skills) console.log(`${s.id}  v${s.latestVersion}  ${s.name}  (${s.scope === 'instance' ? 'instance' : `project ${s.projectId}`}, ${s.source})`);
+		console.log(`${skills.length} skill(s)`);
+		return;
+	}
+	if (!input) {
+		const agentCommands = ['get', 'delete', 'publish', 'unpublish', 'archive', 'unarchive', 'run', 'stop', 'executions', 'versions'];
+		throw new Error(`${command}: missing ${agentCommands.includes(command) ? 'agent ID' : command.endsWith('-skill') ? 'skill ID' : 'file argument'}`);
+	}
+	const limit = values.limit === undefined ? 20 : Number(values.limit);
+	if (!Number.isInteger(limit) || limit < 1) throw new Error('--limit must be a positive whole number');
+	/** These routes answer 404 for an unknown ID, and so does an n8n that doesn't have them. */
+	const since35 = (what: string) => (e: unknown) => {
+		if (e instanceof N8nApiError && e.status === 404) throw new Error(`No ${what} on this instance, or no ${command} route (it needs n8n 3.5 or later)`);
+		throw e;
+	};
 
 	switch (command) {
 		case 'validate': {
@@ -296,6 +336,62 @@ async function main() {
 				throw e;
 			});
 			console.log(`${{ publish: 'Published', unpublish: 'Unpublished', archive: 'Archived', unarchive: 'Unarchived' }[command]} ${agent.name} (${agent.id})`);
+			return;
+		}
+		case 'run': {
+			if (!values.message) throw new Error('run: pass the message with -m');
+			const run = await runAgent(instanceFromEnv(values.instance), input, values.message, { ...(values.session && { sessionId: values.session }) }).catch(
+				since35(`agent ${input}${values.session ? ` or session ${values.session}` : ''}`),
+			);
+			if (values.json) console.log(JSON.stringify(run, null, 2));
+			else {
+				console.log(run.response);
+				const { totalTokens, cost } = run.usage;
+				console.error(`\n${run.status}${run.error ? `: ${run.error}` : ''}  session ${run.sessionId}  execution ${run.executionId}${totalTokens === null ? '' : `  ${totalTokens} tokens`}${cost === null ? '' : `  $${cost}`}`);
+			}
+			if (run.status !== 'success') process.exitCode = 1;
+			return;
+		}
+		case 'stop': {
+			const executionId = positionals[2];
+			if (!executionId) throw new Error('stop: missing execution ID');
+			const { status } = await stopAgentExecution(instanceFromEnv(values.instance), input, executionId).catch(since35(`execution ${executionId} of agent ${input}`));
+			console.log(status === 'cancel_requested' ? `Stopping ${executionId}` : `${executionId} is not running (${status})`);
+			return;
+		}
+		case 'executions': {
+			const rows = await listAgentExecutions(instanceFromEnv(values.instance), input, {
+				limit,
+				...(values.session && { sessionId: values.session }),
+				...(values.status && { status: values.status as RunStatus }),
+			}).catch(since35(`agent ${input}`));
+			if (values.json) return console.log(JSON.stringify(rows, null, 2));
+			for (const r of rows) console.log(`${r.executionId}  ${r.status}  ${r.createdAt}  session ${r.sessionId}${r.source ? `  ${r.source}` : ''}`);
+			console.log(`${rows.length} run(s)${rows.length === limit ? ' (there may be more: --limit)' : ''}`);
+			return;
+		}
+		case 'versions': {
+			const instance = instanceFromEnv(values.instance);
+			if (values['version-id']) {
+				const version = await getAgentVersion(instance, input, values['version-id']);
+				if (!version) throw new Error(`No version ${values['version-id']} of agent ${input} on this instance, or no versions route (it needs n8n 3.5 or later)`);
+				return console.log(JSON.stringify(version, null, 2));
+			}
+			const rows = await listAgentVersions(instance, input, { limit }).catch(since35(`agent ${input}`));
+			if (values.json) return console.log(JSON.stringify(rows, null, 2));
+			for (const v of rows) console.log(`${v.versionId}  ${v.createdAt}  ${v.author}${v.isActive ? '  published' : ''}${v.isCurrent ? '  current' : ''}${v.name ? `  ${v.name}` : ''}`);
+			console.log(`${rows.length} version(s)${rows.length === limit ? ' (there may be more: --limit)' : ''}`);
+			return;
+		}
+		case 'get-skill': {
+			const skill = await getSkill(instanceFromEnv(values.instance), input);
+			if (!skill) throw new Error(`No skill ${input} on this instance (or the API key can't see it)`);
+			console.log(JSON.stringify(skill, null, 2));
+			return;
+		}
+		case 'delete-skill': {
+			if (!(await deleteSkill(instanceFromEnv(values.instance), input))) throw new Error(`No skill ${input} on this instance (or the API key can't see it)`);
+			console.log(`Deleted skill ${input}`);
 			return;
 		}
 		case 'describe-tool': {

@@ -34,6 +34,15 @@ agent
 	.skill(new Skill('report').description('…').instructions('…').file('scripts/totals.py', file('./totals.py')));
 ```
 
+## n8n 3.6.8 options
+
+```ts
+agent
+	.guardrail({ kind: 'pii', id: 'pii', type: 'all', response: 'redact' })  // or 'block', 'approval'
+	.sandboxEgress(false)                                                    // no public internet from the sandbox
+	.responsesApi();                                                         // azure-openai models only
+```
+
 ## Commands
 
 ```sh
@@ -47,6 +56,10 @@ npx n8n-agents test agent.ts --model … [--cassettes record | replay | auto]
 npx n8n-agents describe-tool tools/x.ts
 npx n8n-agents list | get <agentId> | delete <agentId>                    # n8n 3.3+
 npx n8n-agents publish | unpublish | archive | unarchive <agentId>        # n8n 3.4.1+
+npx n8n-agents run <agentId> -m "hi" [--session <id>]                     # n8n 3.5+; a real run
+npx n8n-agents stop <agentId> <executionId>                               # n8n 3.5+
+npx n8n-agents executions | versions <agentId> [--limit 20]               # n8n 3.5+
+npx n8n-agents skills | get-skill <skillId> | delete-skill <skillId>      # n8n 3.6+
 ```
 
 ## From code

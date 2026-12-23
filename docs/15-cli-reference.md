@@ -57,7 +57,8 @@ Writes SDK source for an agent on n8n (needs scope `agent:export`) or in a packa
 ## `list`
 
 Lists the agents the API key's owner can see, with their ID, whether they're published, and their name. Needs n8n
-3.3 or later and scope `agent:list`. An API key made before the upgrade doesn't have that scope: create a new one.
+3.3 or later and scope `agent:list`. An API key made before the upgrade doesn't have that scope: add it to the key in
+n8n, or create a new key.
 
 | Option | Does |
 |---|---|
@@ -96,6 +97,60 @@ Archives an agent. Needs n8n 3.4.1 or later and scope `agent:delete`.
 ## `unarchive <agentId>`
 
 Restores an archived agent. It stays unpublished.
+
+## `run <agentId>`
+
+Runs the **published** version of an agent on n8n, waits, and prints its answer. This is a real run: its tools act and
+it costs model tokens. To try an agent locally, use [`dev`](#dev-agent-ts). n8n refuses (422) an agent that isn't
+published or that uses anything needing approval. Exits 1 if the run doesn't succeed; stopping the command stops the
+run. Needs n8n 3.5 or later and scope `agent:execute`, which an API key made before the upgrade doesn't have.
+
+| Option | Does |
+|---|---|
+| `-m`, `--message <text>` | The message (required) |
+| `--session <id>` | Continue this session; each run prints its session ID |
+| `--instance <name>` | Which instance |
+| `--json` | Print the run as JSON, with status, tokens and cost |
+
+## `stop <agentId> <executionId>`
+
+Stops a run. Needs n8n 3.5 or later and scope `agent:execute`.
+
+## `executions <agentId>`
+
+Lists an agent's runs, newest first. Runs as a sub-agent aren't included. Needs n8n 3.5 or later and scope `agent:read`.
+
+| Option | Does |
+|---|---|
+| `--session <id>` | Only this session |
+| `--status <status>` | Only `running`, `success`, `error`, `cancelled`, `interrupted` or `awaiting` |
+| `--limit <n>` | How many (default 20) |
+| `--instance <name>`, `--json` | As above |
+
+## `versions <agentId>`
+
+Lists an agent's saved versions, marking the published and the current one. Publish an older one with
+`publish --version-id`. Needs n8n 3.5 or later and scope `agent:read`.
+
+| Option | Does |
+|---|---|
+| `--version-id <id>` | Print this version's config, tools and skills as JSON instead |
+| `--limit <n>` | How many (default 20) |
+| `--instance <name>`, `--json` | As above |
+
+## `skills`
+
+Lists the skills the API key's owner can read. Takes `--project`, `--instance` and `--json`. Needs n8n 3.6 or later and
+scope `skill:list`, which an API key made before the upgrade doesn't have.
+
+## `get-skill <skillId>`
+
+Prints a skill with its instructions and files as JSON. Needs n8n 3.6 or later and scope `skill:read`.
+
+## `delete-skill <skillId>`
+
+Deletes a skill with all its versions. n8n refuses (409) while an agent uses it. Needs n8n 3.6 or later and scope
+`skill:delete`.
 
 ## `inspect <package.n8np>`
 

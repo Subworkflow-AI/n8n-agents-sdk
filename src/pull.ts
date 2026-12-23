@@ -309,6 +309,8 @@ export function pullPackage(files: Record<string, unknown>, options: { rootAgent
 			}
 			if (rc.toolCallConcurrency !== undefined) chain.push(`.toolCallConcurrency(${num(rc.toolCallConcurrency, 'toolCallConcurrency')})`);
 			if (rc.maxIterations !== undefined) chain.push(`.maxIterations(${num(rc.maxIterations, 'maxIterations')})`);
+			if (rc.sandboxEgress !== undefined) chain.push(`.sandboxEgress(${bool(rc.sandboxEgress, 'sandboxEgress')})`);
+			if (rc.responsesApiEnabled !== undefined) chain.push(`.responsesApi(${bool(rc.responsesApiEnabled, 'responsesApiEnabled')})`);
 			if (rc.guardrails?.budget) chain.push(`.budget(${lit(rc.guardrails.budget, 2)})`);
 			for (const g of rc.guardrails?.tools ?? []) {
 				if (g.kind === 'workflow' && Object.hasOwn(workflows, g.workflowId)) {

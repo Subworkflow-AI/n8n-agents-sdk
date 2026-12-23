@@ -2,8 +2,10 @@
  * n8n public API client.
  * - Packages: POST /api/v1/n8n-packages/import | export (scopes `agent:import` / `agent:export`).
  * - Agents (n8n 3.4+; 3.3 has all but PUT): /api/v1/agents (scopes `agent:list`, `agent:read`, `agent:create`,
- *   `agent:update`, `agent:delete`). An API key keeps the scopes it was created with, so a key made before the
- *   upgrade lacks `agent:list` (403).
+ *   `agent:update`, `agent:delete`). An upgrade doesn't add new scopes to an existing API key, so a key
+ *   made before it lacks `agent:list` (403) until you add the scope to the key in n8n.
+ * - Agent runs (n8n 3.5+): run, stop, executions and versions (scopes `agent:execute`, `agent:read`).
+ * - Skills (n8n 3.6+): /api/v1/skills (scopes `skill:list`, `skill:read`, `skill:create`, `skill:update`, `skill:delete`).
  */
 
 export type Instance = { apiUrl: string; apiKey: string };
@@ -60,16 +62,44 @@ function headers(instance: Instance, json = false): Record<string, string> {
 	return { 'X-N8N-API-KEY': instance.apiKey, ...(json && { 'content-type': 'application/json' }) };
 }
 
-async function call<T>(instance: Instance, method: string, route: string, body?: unknown): Promise<T> {
+async function call<T>(instance: Instance, method: string, route: string, body?: unknown, signal?: AbortSignal): Promise<T> {
 	const res = await fetch(`${instance.apiUrl}${route}`, {
 		method,
 		headers: headers(instance, body !== undefined),
 		...(body !== undefined && { body: JSON.stringify(body) }),
+		...(signal && { signal }),
 	});
 	const parsed = await parse(res);
 	if (!res.ok) throw new N8nApiError(res.status, parsed);
 	return parsed as T;
 }
+
+/** Every row of a cursor-paged route, or the first `max`. */
+async function pages<T>(instance: Instance, route: string, query: Record<string, string | undefined>, pageSize?: number, max = Infinity): Promise<T[]> {
+	if (!(max > 0)) throw new Error('the limit must be a positive number');
+	const all: T[] = [];
+	let cursor: string | null = null;
+	do {
+		const q = new URLSearchParams();
+		for (const [k, v] of Object.entries(query)) if (v !== undefined) q.set(k, v);
+		const size = Math.min(pageSize ?? Infinity, max === Infinity ? Infinity : Math.min(max, 100));
+		if (size !== Infinity) q.set('limit', String(size));
+		if (cursor) q.set('cursor', cursor);
+		const page: { data: T[]; nextCursor: string | null } = await call(instance, 'GET', `${route}${q.size ? `?${q}` : ''}`);
+		all.push(...page.data);
+		cursor = page.nextCursor;
+	} while (cursor && all.length < max);
+	return max === Infinity ? all : all.slice(0, max);
+}
+
+const orUndefined = async <T>(request: Promise<T>): Promise<T | undefined> => {
+	try {
+		return await request;
+	} catch (e) {
+		if (e instanceof N8nApiError && e.status === 404) return undefined;
+		throw e;
+	}
+};
 
 /** An agent as `GET /agents/:id` returns it. `config` is what `updateAgent` writes back. */
 export type RemoteAgent = {
@@ -179,6 +209,148 @@ export async function archiveAgent(instance: Instance, agentId: string) {
 /** Restore an archived agent (n8n 3.4.1+, scope `agent:delete`). It stays unpublished. */
 export async function unarchiveAgent(instance: Instance, agentId: string) {
 	return await lifecycle(instance, agentId, 'unarchive');
+}
+
+const agentRoute = (agentId: string) => `/agents/${encodeURIComponent(agentId)}`;
+
+export type RunStatus = 'running' | 'success' | 'error' | 'cancelled' | 'interrupted' | 'awaiting';
+export type RunUsage = { promptTokens: number | null; completionTokens: number | null; totalTokens: number | null; cost: number | null };
+export type AgentRun = {
+	/** The final text. */
+	response: string;
+	/** Pass it back to `runAgent` to continue the conversation. */
+	sessionId: string;
+	executionId: string;
+	/** A run that failed also answers 200: check this. */
+	status: RunStatus;
+	usage: RunUsage;
+	error?: string | null;
+};
+/** A row of `listAgentExecutions`. */
+export type AgentExecution = {
+	executionId: string;
+	sessionId: string;
+	status: RunStatus;
+	source: string | null;
+	createdAt: string;
+	startedAt: string | null;
+	stoppedAt: string | null;
+	usage: RunUsage;
+};
+
+/**
+ * Run the published version of an agent and wait for its answer (n8n 3.5+, scope `agent:execute`). The tools really
+ * run. n8n answers 422 if the agent isn't published or uses anything that needs approval, and 404 for an unknown agent
+ * or session. Aborting `signal` closes the connection, which also stops the run on n8n.
+ */
+export async function runAgent(instance: Instance, agentId: string, message: string, options: { sessionId?: string; signal?: AbortSignal } = {}): Promise<AgentRun> {
+	const { sessionId, signal } = options;
+	return await call<AgentRun>(instance, 'POST', `${agentRoute(agentId)}/run`, { message, ...(sessionId !== undefined && { sessionId }) }, signal);
+}
+
+/**
+ * Stop a run (n8n 3.5+, scope `agent:execute`). `cancel_requested` means it was running; a finished run returns its
+ * status, and an unknown one 404.
+ */
+export async function stopAgentExecution(instance: Instance, agentId: string, executionId: string) {
+	return await call<{ executionId: string; status: RunStatus | 'cancel_requested' }>(instance, 'POST', `${agentRoute(agentId)}/executions/${encodeURIComponent(executionId)}/stop`);
+}
+
+/** An agent's runs, newest first (n8n 3.5+, scope `agent:read`). All of them, unless `limit` is set. */
+export async function listAgentExecutions(instance: Instance, agentId: string, options: { sessionId?: string; status?: RunStatus; limit?: number } = {}): Promise<AgentExecution[]> {
+	return await pages(instance, `${agentRoute(agentId)}/executions`, { sessionId: options.sessionId, status: options.status }, undefined, options.limit);
+}
+
+/** A row of `listAgentVersions`. */
+export type AgentVersionSummary = {
+	versionId: string;
+	agentId: string;
+	name: string | null;
+	description: string | null;
+	author: string;
+	createdAt: string;
+	updatedAt: string;
+	/** The published version. */
+	isActive: boolean;
+	/** The one the draft is at. */
+	isCurrent: boolean;
+	lastPublished?: { author: string; createdAt: string; isLegacy: boolean };
+};
+export type AgentVersion = AgentVersionSummary & Pick<RemoteAgent, 'config' | 'tools'> & { skills: Record<string, Record<string, unknown>> };
+
+/** An agent's saved versions (n8n 3.5+, scope `agent:read`). Publish one with `publishAgent(…, { versionId })`. */
+export async function listAgentVersions(instance: Instance, agentId: string, options: { limit?: number } = {}): Promise<AgentVersionSummary[]> {
+	return await pages(instance, `${agentRoute(agentId)}/versions`, {}, undefined, options.limit);
+}
+
+/** A saved version with its config, tools and skills, or `undefined` if there's no such agent or version (n8n 3.5+). */
+export async function getAgentVersion(instance: Instance, agentId: string, versionId: string): Promise<AgentVersion | undefined> {
+	return await orUndefined(call<AgentVersion>(instance, 'GET', `${agentRoute(agentId)}/versions/${encodeURIComponent(versionId)}`));
+}
+
+/** A row of `listSkills`. */
+export type RemoteSkillSummary = {
+	id: string;
+	name: string;
+	description: string;
+	scope: 'project' | 'instance';
+	projectId: string | null;
+	/** How it was created: `ui`, `agent`, `import`, `api`, … A `github` skill is synced, and its content is read-only. */
+	source: string;
+	latestVersion: number;
+	availableToAssistant: boolean;
+	availableToMCP: boolean;
+	createdAt: string;
+	updatedAt: string;
+};
+export type RemoteSkill = RemoteSkillSummary & {
+	instructions: string;
+	/** `isBinary` content is base64. */
+	references: { path: string; content: string; isBinary?: true }[];
+	/** Pass back to `updateSkill`; a stale one gets 409. */
+	skillHash: string;
+};
+export type NewSkill = Pick<RemoteSkill, 'name' | 'description' | 'instructions' | 'scope'> &
+	Partial<Pick<RemoteSkill, 'references' | 'availableToAssistant' | 'availableToMCP'>> & {
+		/** Required for a project skill. */
+		projectId?: string;
+	};
+
+/** The skills the key's owner can read (n8n 3.6+, scope `skill:list`), optionally in one project. */
+export async function listSkills(instance: Instance, options: { projectId?: string } = {}): Promise<RemoteSkillSummary[]> {
+	try {
+		return await pages(instance, '/skills', { projectId: options.projectId });
+	} catch (e) {
+		if (e instanceof N8nApiError && e.status === 404) throw new N8nApiError(404, { message: 'this instance has no skills API (it needs n8n 3.6 or later, with skills enabled)' });
+		throw e;
+	}
+}
+
+/** A skill with the content of its latest version, or `undefined` if there's no such skill (n8n 3.6+, scope `skill:read`). */
+export async function getSkill(instance: Instance, skillId: string): Promise<RemoteSkill | undefined> {
+	return await orUndefined(call<RemoteSkill>(instance, 'GET', `/skills/${encodeURIComponent(skillId)}`));
+}
+
+/** Create a skill (n8n 3.6+, scope `skill:create`). n8n picks the ID. A name already used in the same scope gets 409. */
+export async function createSkill(instance: Instance, skill: NewSkill): Promise<RemoteSkill> {
+	return await call<RemoteSkill>(instance, 'POST', '/skills', skill);
+}
+
+/**
+ * Save the next version of a skill (n8n 3.6+, scope `skill:update`). Send the whole skill: change what `getSkill`
+ * returned. If it changed on n8n since, its `skillHash` is stale and n8n answers 409. Agents that use the skill without
+ * pinning a version follow the new one. Moving it (`scope`, `projectId`) also needs `skill:create` and `skill:delete`.
+ */
+export async function updateSkill(instance: Instance, skill: RemoteSkill): Promise<RemoteSkill> {
+	return await call<RemoteSkill>(instance, 'PUT', `/skills/${encodeURIComponent(skill.id)}`, skill);
+}
+
+/**
+ * Delete a skill with all its versions (n8n 3.6+, scope `skill:delete`). `false` if there was no such skill. n8n
+ * answers 409 while an agent uses it.
+ */
+export async function deleteSkill(instance: Instance, skillId: string): Promise<boolean> {
+	return (await orUndefined(call(instance, 'DELETE', `/skills/${encodeURIComponent(skillId)}`).then(() => true))) ?? false;
 }
 
 export async function importPackage(instance: Instance, pkg: Uint8Array, options: ImportOptions) {

@@ -99,6 +99,8 @@ export function validatePackage(pkg: CompiledPackage): Issue[] {
 		const routed = [...(a.config.tools ?? []), ...(a.config.mcpServers ?? [])];
 		if (a.config.hitlConfigurations?.length || routed.some((x) => x.approvalRoute?.type === 'configuration'))
 			issues.push({ level: 'warning', agent: a.name, path: 'hitlConfigurations', message: 'human review is off by default in n8n (N8N_AGENTS_MODULES=human-review): without it the import fails with 422' });
+		if (a.config.config?.responsesApiEnabled && !a.config.model.startsWith('azure-openai/'))
+			issues.push({ level: 'warning', agent: a.name, path: 'config.responsesApiEnabled', message: 'only applies to azure-openai models: n8n ignores it for this one' });
 		for (const t of a.config.tools ?? [])
 			if (t.approvalRoute && !t.requireApproval)
 				issues.push({ level: 'warning', agent: a.name, path: 'tools', message: 'approvalRoute has no effect without requireApproval: true' });

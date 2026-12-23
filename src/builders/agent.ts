@@ -293,13 +293,28 @@ export class Agent {
 		this.runConfig.maxIterations = n;
 		return this;
 	}
+	/**
+	 * n8n 3.5+: whether the agent's sandbox may reach the public internet. Left out, the instance's policy decides; an
+	 * instance that turns egress off wins over `true`.
+	 */
+	sandboxEgress(enabled = true) {
+		this.runConfig.sandboxEgress = enabled;
+		return this;
+	}
+	/** n8n 3.6+: call a Microsoft Foundry (`azure-openai/…`) deployment on the Responses API instead of Chat Completions. */
+	responsesApi(enabled = true) {
+		this.runConfig.responsesApiEnabled = enabled;
+		return this;
+	}
 	budget(budget: NonNullable<NonNullable<RunConfig['guardrails']>['budget']>) {
 		this.runConfig.guardrails = { ...this.runConfig.guardrails, budget };
 		return this;
 	}
 	/**
 	 * A check before or after tool calls. For `kind: 'workflow'` (n8n 3.4.1+) pass `workflowId` of an existing check
-	 * workflow, or `workflow` to package one with the agent.
+	 * workflow, or `workflow` to package one with the agent. From n8n 3.5, `response` says what happens to a flagged
+	 * call: `block`, `redact` (pattern checks only) or `approval`, which needs the `approvalConfigurationId` of a
+	 * workflow `humanReview`.
 	 */
 	guardrail(g: GuardrailInput) {
 		this.guardrails.push(g);
