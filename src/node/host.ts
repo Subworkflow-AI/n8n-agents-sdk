@@ -4,13 +4,12 @@
  */
 import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-
-import { tsImport } from 'tsx/esm/api';
+import { fileURLToPath } from 'node:url';
 
 import type { SourceFiles } from '../core/files.js';
 import { registerHost } from '../core/host.js';
 import type { ToolDescriptor } from '../schema/package.js';
+import { importTool } from './import-tool.js';
 
 /** Files on disk, relative to `baseDir` (default: the current directory). `file:` URLs and absolute paths work too. */
 export function nodeFiles(baseDir: string = process.cwd()): SourceFiles {
@@ -33,7 +32,7 @@ export function nodeFiles(baseDir: string = process.cwd()): SourceFiles {
 async function describeTool(files: SourceFiles, p: string) {
 	const diskPath = files.diskPath?.(p);
 	if (!diskPath) throw new Error('describing a tool needs the file on disk: use CustomTool.fromSource({ code, descriptor })');
-	const mod = (await tsImport(pathToFileURL(diskPath).href, import.meta.url)) as { default?: { describe?: () => ToolDescriptor } };
+	const mod = (await importTool(diskPath)) as { default?: { describe?: () => ToolDescriptor } };
 	const tool = mod.default;
 	if (!tool || typeof tool.describe !== 'function') throw new Error('must `export default new Tool(...)` from @n8n/agents');
 	return { descriptor: tool.describe(), diskPath };

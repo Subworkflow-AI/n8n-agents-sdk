@@ -73,7 +73,8 @@ n8n@3.6.8 (@n8n/agents 1.6.6)
 ## `@n8n/agents` and `zod` versions
 
 Custom tools run inside n8n with the copies of `@n8n/agents` and `zod` that n8n bundles. Locally the SDK reads a
-tool's schemas with whichever copies you've installed. Install the ones in the table so both sides agree.
+tool's schemas with the `@n8n/agents` you've installed, so install the version in the table. Tools always get the zod 3
+API, in n8n and in the SDK, even where zod 4 is installed.
 
 ## Your n8n version isn't listed
 

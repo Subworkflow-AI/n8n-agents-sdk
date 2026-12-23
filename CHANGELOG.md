@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1
+
+- Custom tools are always loaded with the zod 3 API, as n8n does, including n8n 3.7 and later, which bundle zod 4.
+  With zod 4 installed, the SDK used to package schemas n8n wouldn't produce (for example, objects without
+  `additionalProperties: false`), and accepted tools that fail in n8n.
+- Custom tool files work in CommonJS projects (`"type": "commonjs"`, or no `type`).
+
 ## 0.5.0
 
 - **Target `n8n@3.6.8`**, now the default. Import, export, publish and a run are verified on n8n Cloud 3.6.8,

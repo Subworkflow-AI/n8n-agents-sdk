@@ -22,7 +22,9 @@ n8n runs custom tools in a sandbox, so the file must follow its rules. `validate
 - **Short.** Each call has 5 seconds and 32 MB.
 
 Match `@n8n/agents` and `zod` to the versions your n8n bundles (n8n 3.6.8: `@n8n/agents` 1.6.6 and
-`zod` 3.25.76) so the schemas the SDK reads are the ones n8n sees.
+`zod` 3.25.76) so the schemas the SDK reads are the ones n8n sees. Write tools with the zod 3 API: n8n gives them that
+even where it bundles zod 4 (3.7 and later), and so does the SDK, whichever zod you have installed. `z.email()` and
+other zod 4 functions fail.
 
 `n8n-agents dev --sandbox` runs your tools under the same rules on your machine. See
 [Running locally](./12-running-locally).

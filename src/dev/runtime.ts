@@ -9,11 +9,10 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { decodeBase64 } from '../core/content.js';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 
-import { tsImport } from 'tsx/esm/api';
 
 import type { CompiledAgent } from '../builders/agent.js';
+import { importTool } from '../node/import-tool.js';
 import { runRemoteWorkflow, type RemoteBridge } from './remote.js';
 import { budgetRunOptions, configureMemory, setUpVectorStores, setUpWebSearch } from './capabilities.js';
 import { loadSandboxedTool } from './sandbox.js';
@@ -143,7 +142,7 @@ export async function createLocalAgent(compiled: CompiledAgent, options: LocalAg
 				notes.push(`custom tool ${ref.id}: no source file, skipped`);
 				continue;
 			}
-			const mod = (await tsImport(pathToFileURL(file).href, import.meta.url)) as { default: Parameters<typeof agent.tool>[0] };
+			const mod = (await importTool(file)) as { default: Parameters<typeof agent.tool>[0] };
 			if (mocks[ref.id]) {
 				const d = compiled.tools[ref.id]!.descriptor;
 				agent.tool(
@@ -156,7 +155,7 @@ export async function createLocalAgent(compiled: CompiledAgent, options: LocalAg
 			} else if (options.sandbox) {
 				try {
 					const built = await loadSandboxedTool(file, {
-						modules: { '@n8n/agents': agentsModule, zod: await import('zod') },
+						modules: { '@n8n/agents': agentsModule, zod: await import('zod/v3') },
 						...(typeof options.sandbox === 'object' && { timeoutMs: options.sandbox.timeoutMs }),
 						onConsole: (level, msg) => console.log(`  [${ref.id} console.${level}] ${msg} (n8n discards tool console output)`),
 					});

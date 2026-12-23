@@ -42,7 +42,7 @@ export async function setUpWebSearch(agent: AgentInstance, config: AgentConfig, 
 	const ws = config.config?.webSearch;
 	if (!ws?.enabled) return;
 	const { Tool } = await import('@n8n/agents');
-	const { z } = await import('zod');
+	const { z } = await import('zod/v3');
 	const provider = runModelId.split('/')[0]!;
 	const wantsNative = ws.provider === undefined || ws.provider === 'auto' || ws.provider === 'native';
 	const native = NATIVE_SEARCH[provider];
@@ -85,7 +85,7 @@ export async function setUpWebSearch(agent: AgentInstance, config: AgentConfig, 
  */
 export async function setUpVectorStores(agent: AgentInstance, config: AgentConfig, env: Env, mocks: Record<string, (i: Record<string, unknown>) => unknown>, note: Note) {
 	const { Tool, VectorStore } = await import('@n8n/agents');
-	const { z } = await import('zod');
+	const { z } = await import('zod/v3');
 	for (const vs of config.vectorStores ?? []) {
 		const toolName = `search_${vs.name}`.replace(/[^a-zA-Z0-9_-]+/g, '_');
 		const mock = mocks[toolName];
