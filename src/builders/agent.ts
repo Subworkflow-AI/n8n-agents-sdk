@@ -1,6 +1,6 @@
-import type { AgentConfig, HumanReview, ToolGuardrail, VectorStore } from '../schema/config.js';
+import type { AgentConfig, HumanReview, ModelGuardrail, ToolGuardrail, VectorStore } from '../schema/config.js';
 import type { CustomToolBody, SkillBody, TaskBody } from '../schema/package.js';
-import { DEFAULT_TARGET, type Target } from '../targets.js';
+import { DEFAULT_TARGET, getTarget, type Target } from '../targets.js';
 import { alnum16 } from '../util/ids.js';
 import type { ChannelBuilder } from './channel.js';
 import { parsePackage, type AgentBase } from './from-package.js';
@@ -21,6 +21,10 @@ export type WorkflowGuardrail = Extract<ToolGuardrail, { kind: 'workflow' }>;
  * `workflowId`: it's then packaged with the agent, unpublished unless `publish: true`.
  */
 export type GuardrailInput = ToolGuardrail | (Omit<WorkflowGuardrail, 'workflowId'> & { workflow: WorkflowSource; publish?: boolean; workflowId?: never });
+
+export type WorkflowModelGuardrail = Extract<ModelGuardrail, { kind: 'workflow' }>;
+/** A guardrail on model calls. A `workflow` one may take `workflow` in place of `workflowId`, as in `GuardrailInput`. */
+export type ModelGuardrailInput = ModelGuardrail | (Omit<WorkflowModelGuardrail, 'workflowId'> & { workflow: WorkflowSource; publish?: boolean; workflowId?: never });
 
 export type WorkflowReview = Extract<HumanReview, { method: 'workflow' }>;
 export type ChannelReviewInput = Omit<Extract<HumanReview, { method: 'channel' }>, 'credentialId'> & { credential?: CredentialInput };
@@ -111,6 +115,7 @@ export class Agent {
 	private subAgentOptions: { maxChildren?: number; modelsByDifficulty?: Partial<Record<'low' | 'medium' | 'high', ModelRef>> } = {};
 	private runConfig: Omit<RunConfig, 'webSearch'> & { webSearch?: Omit<NonNullable<RunConfig['webSearch']>, 'credential'> & { credential?: CredentialInput } } = {};
 	private guardrails: GuardrailInput[] = [];
+	private modelGuardrails: ModelGuardrailInput[] = [];
 	private reviewList: HumanReviewInput[] = [];
 	private inMcp = false;
 	private rawConfig: Partial<AgentConfig>[] = [];
@@ -321,6 +326,14 @@ export class Agent {
 		return this;
 	}
 	/**
+	 * n8n 3.7+: a check on what goes into the model (the last user message) or comes out of it. The same kinds as
+	 * `guardrail`, without `tools`. Without `stage`, it runs both before and after the model call.
+	 */
+	modelGuardrail(g: ModelGuardrailInput) {
+		this.modelGuardrails.push(g);
+		return this;
+	}
+	/**
 	 * n8n 3.4.1+: a review that tools can route approvals to with `approvalRoute`. n8n refuses it unless the instance
 	 * has `human-review` in N8N_AGENTS_MODULES.
 	 */
@@ -462,16 +475,20 @@ export class Agent {
 			workflows.push(compiled);
 			return compiled;
 		};
-		const guardrails = this.guardrails.map((g): ToolGuardrail => {
-			if (g.kind !== 'workflow' || !('workflow' in g)) return g as ToolGuardrail;
+		const received = ['toolName', 'input', 'guardrailName', ...(getTarget(target).features.guardrailStageBoth ? ['stage'] : [])];
+		const checked = <G extends ToolGuardrail | ModelGuardrail>(g: GuardrailInput | ModelGuardrailInput): G => {
+			if (g.kind !== 'workflow' || !('workflow' in g)) return g as G;
 			const { workflow, publish, workflowId: _, ...rest } = g;
 			const compiled = packaged(workflow, publish);
 			for (const field of compiled.inputs)
-				if (!['toolName', 'input', 'guardrailName'].includes(field))
-					ctx.issue('warning', `trigger field "${field}" is never filled: a check workflow receives toolName, input and guardrailName`, `guardrails.${g.id}`);
-			return { ...rest, workflowId: compiled.id };
-		});
+				if (!received.includes(field))
+					ctx.issue('warning', `trigger field "${field}" is never filled: a check workflow receives ${received.join(', ')}`, `guardrails.${g.id}`);
+			return { ...rest, workflowId: compiled.id } as G;
+		};
+		const guardrails = this.guardrails.map((g) => checked<ToolGuardrail>(g));
+		const modelGuardrails = this.modelGuardrails.map((g) => checked<ModelGuardrail>(g));
 		if (guardrails.length) runConfig.guardrails = { ...runConfig.guardrails, tools: guardrails };
+		if (modelGuardrails.length) runConfig.guardrails = { ...runConfig.guardrails, main: modelGuardrails };
 		if (this.reviewList.length)
 			config.hitlConfigurations = this.reviewList.map((r): HumanReview => {
 				if (r.method === 'workflow') {
@@ -541,6 +558,7 @@ export class Agent {
 					...c.config.guardrails,
 					...(guardrails.budget && { budget: guardrails.budget }),
 					...(guardrails.tools && { tools: [...(c.config.guardrails?.tools ?? []), ...guardrails.tools] }),
+					...(guardrails.main && { main: [...(c.config.guardrails?.main ?? []), ...guardrails.main] }),
 				};
 		}
 		for (const raw of this.rawConfig) Object.assign(c, raw);

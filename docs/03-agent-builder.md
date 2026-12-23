@@ -88,6 +88,17 @@ The review must be a `workflow` one, and human review is off by default in n8n.
 decides, and an instance that turns egress off wins over `.sandboxEgress(true)`. `.responsesApi()` calls a Microsoft
 Foundry (`azure-openai/…`) deployment on the Responses API.
 
+On n8n 3.7.5, `.modelGuardrail({...})` checks the model call itself: the last user message on the way in, and the
+model's answer on the way out. It takes the same kinds as `.guardrail`, without `tools`:
+
+```ts
+.modelGuardrail({ kind: 'pii', id: 'pii_in', type: 'all', stage: 'before', response: 'redact' })
+.modelGuardrail({ kind: 'jailbreak', id: 'jailbreak' })   // no stage: before and after
+```
+
+That version also lets any guardrail run at `stage: 'both'`, lets a `workflow` guardrail run after a call, and gives
+the check workflow a `stage` field. All of this is *read from n8n's source*.
+
 ## What it compiles to
 
 `agent.toConfig()` returns the builder JSON. For the agent above:

@@ -24,7 +24,7 @@ a Telegram bot token (`telegramApi`).
 | Channel | Method | Settings |
 |---|---|---|
 | n8n chat | `Channel.n8nChat()` | none; at most one per agent |
-| Slack | `Channel.slack({...})` | `messagingExperience` (`'assistant'` or `'agent'`), `onlyRespondWhenMentioned`, `sessionIdleTimeoutMinutes` |
+| Slack | `Channel.slack({...})` | `messagingExperience` (`'assistant'` or `'agent'`), `onlyRespondWhenMentioned`, `sessionIdleTimeoutMinutes`, `chatAllowlist` (3.7.5: `{ kind: 'identity' \| 'conversation', id, name }` entries; an empty list allows no one) |
 | Telegram | `Channel.telegram({...})` | `accessMode` (`'private'` or `'public'`), `allowedUsers`, `sessionIdleTimeoutMinutes` |
 | Teams | `Channel.teams({...})` | `displayName` (30), `description` (80), `teamChannels`, `groupChats`, `readAllChannelMessages`, `readAllGroupMessages`, `sessionIdleTimeoutMinutes` |
 | Discord | `Channel.discord({...})` | `sessionIdleTimeoutMinutes` |

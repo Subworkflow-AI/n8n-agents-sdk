@@ -3,6 +3,7 @@
  */
 import { z } from 'zod/v3';
 
+import { FORMAT_3_MESSAGE } from '../util/package-format.js';
 import { AGENT_ID_REGEX, configSchemas, CUSTOM_TOOL_ID_REGEX, LATEST_FEATURES, REF_ID_REGEX, type Features } from './config.js';
 
 const json = z.record(z.string(), z.unknown());
@@ -174,7 +175,9 @@ export const workflowMetadata = z.object({ versionId: z.string(), publishedVersi
 export const manifest = z
 	.object({
 		// '2' (3.5+) adds preferences and separately selected skills. '3' (3.7+) has another skill layout, not supported yet.
-		packageFormatVersion: z.enum(['1', '2']),
+		packageFormatVersion: z.enum(['1', '2'], {
+			errorMap: (_, c) => ({ message: c.data === '3' ? FORMAT_3_MESSAGE : 'must be "1" or "2"' }),
+		}),
 		sourceN8nVersion: z.string().optional(),
 		sourceId: z.string().optional(),
 		agents: z.array(z.object({ id: z.string(), name: z.string(), target: z.string() }).strict()).optional(),

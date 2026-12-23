@@ -20,7 +20,7 @@ export function zodIssues(error: ZodError, agent: string, prefix = ''): Issue[] 
 export function workflowIdsIn(config: Partial<AgentConfig>): string[] {
 	return [
 		...(config.tools ?? []).flatMap((t) => (t.type === 'workflow' && t.workflowId ? [t.workflowId] : [])),
-		...(config.config?.guardrails?.tools ?? []).flatMap((g) => (g.kind === 'workflow' ? [g.workflowId] : [])),
+		...[...(config.config?.guardrails?.tools ?? []), ...(config.config?.guardrails?.main ?? [])].flatMap((g) => (g.kind === 'workflow' ? [g.workflowId] : [])),
 		...(config.hitlConfigurations ?? []).flatMap((r) => (r.method === 'workflow' ? [r.workflowId] : [])),
 	];
 }
@@ -93,9 +93,10 @@ export function validatePackage(pkg: CompiledPackage): Issue[] {
 		for (const s of a.config.skills ?? [])
 			if (!a.skills[s.id]) issues.push({ level: 'info', agent: a.name, path: 'skills', message: `skill "${s.id}" is not packaged: it must already exist on the target in this project or the instance` });
 		const packagedWorkflows = new Set(a.workflows.map((w) => w.id));
-		for (const g of a.config.config?.guardrails?.tools ?? [])
-			if (g.kind === 'workflow' && !packagedWorkflows.has(g.workflowId))
-				issues.push({ level: 'info', agent: a.name, path: 'config.guardrails.tools', message: `check workflow ${g.workflowId} is not packaged: it must already exist (published) on the target` });
+		for (const list of ['tools', 'main'] as const)
+			for (const g of a.config.config?.guardrails?.[list] ?? [])
+				if (g.kind === 'workflow' && !packagedWorkflows.has(g.workflowId))
+					issues.push({ level: 'info', agent: a.name, path: `config.guardrails.${list}`, message: `check workflow ${g.workflowId} is not packaged: it must already exist (published) on the target` });
 		const routed = [...(a.config.tools ?? []), ...(a.config.mcpServers ?? [])];
 		if (a.config.hitlConfigurations?.length || routed.some((x) => x.approvalRoute?.type === 'configuration'))
 			issues.push({ level: 'warning', agent: a.name, path: 'hitlConfigurations', message: 'human review is off by default in n8n (N8N_AGENTS_MODULES=human-review): without it the import fails with 422' });

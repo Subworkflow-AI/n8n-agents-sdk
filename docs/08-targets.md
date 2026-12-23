@@ -5,6 +5,7 @@ been tested against. It decides what's valid, the limits, and how the package is
 
 | Target | `@n8n/agents` | `zod` | Default |
 |---|---|---|---|
+| `n8n@3.7.5` (not verified yet) | 1.7.4 | 4.6.7 | |
 | `n8n@3.6.8` | 1.6.6 | 3.25.76 | yes |
 | `n8n@3.4.1` | 1.4.1 | 3.25.76 | |
 | `n8n@3.4.0` | 1.4.0 | 3.25.76 | |
@@ -18,23 +19,28 @@ return the same shapes as on 3.4.0). For 3.3, use 3.2.2.
 
 ## What differs
 
-| | n8n 3.0.1 | n8n 3.2.2 | n8n 3.4.0 | n8n 3.4.1 | n8n 3.6.8 |
-|---|---|---|---|---|---|
-| Skills in a package | Inside `agent.json`, belonging to the agent | Separate `skills/<name>-<id>/skill.json` files, belonging to the project | as 3.2.2 | as 3.4.0 | as 3.4.1 |
-| Skill names | | Unique in the project (import fails with 422 otherwise) | as 3.2.2 | as 3.4.0 | as 3.4.1 |
-| Skill description | 512 characters | 1024 characters | 1024 characters | as 3.4.0 | as 3.4.1 |
-| Webhook channel | no | yes | yes | as 3.4.0 | as 3.4.1 |
-| Tool guardrails | no | yes (checked on publish, not applied at run time) | yes | as 3.4.0 | as 3.4.1 |
-| Guardrail `stage` and `tools` | | required | optional: leaving them out covers every stage and every tool | as 3.4.0 | optional: leaving out `stage` runs the stages its kind supports (below) |
-| `customRegex`, `customPrompt` guardrails | | yes | **removed** (import fails with 400) | as 3.4.0 | as 3.4.1 |
-| `observationalMemory.windowShares` | | no | yes | as 3.4.0 | as 3.4.1 |
-| Agents API (list, get, update, delete) | no | no | yes, see [`list`, `get`, `delete`](./15-cli-reference#list) | also publish, unpublish, archive | also run, stop, executions, versions, and a skills API |
-| `workflow` tool guardrail | no | no | no | yes | as 3.4.1 |
-| `approvalRoute`, `hitlConfigurations` (human review) | no | no | no | yes, off by default | as 3.4.1 |
-| Skill files | `references/*.md` | `references/*.md` | `references/*.md` | any file, binary included | as 3.4.1 |
-| Skill file limits | 20 files, 64K characters each, 256K in all | as 3.0.1 | as 3.0.1 | 500 files, 1 MiB each, 2 MiB in all | as 3.4.1 |
-| Guardrail `response` | no | no | no | no | `block`, `redact` or `approval` |
-| `sandboxEgress`, `responsesApiEnabled` | no | no | no | no | yes |
+| | n8n 3.0.1 | n8n 3.2.2 | n8n 3.4.0 | n8n 3.4.1 | n8n 3.6.8 | n8n 3.7.5 |
+|---|---|---|---|---|---|---|
+| Skills in a package | Inside `agent.json`, belonging to the agent | Separate `skills/<name>-<id>/skill.json` files, belonging to the project | as 3.2.2 | as 3.4.0 | as 3.4.1 | as 3.6.8 |
+| Skill names | | Unique in the project (import fails with 422 otherwise) | as 3.2.2 | as 3.4.0 | as 3.4.1 | as 3.6.8 |
+| Skill description | 512 characters | 1024 characters | 1024 characters | as 3.4.0 | as 3.4.1 | as 3.6.8 |
+| Webhook channel | no | yes | yes | as 3.4.0 | as 3.4.1 | as 3.6.8 |
+| Tool guardrails | no | yes (checked on publish, not applied at run time) | yes | as 3.4.0 | as 3.4.1 | as 3.6.8 |
+| Guardrail `stage` and `tools` | | required | optional: leaving them out covers every stage and every tool | as 3.4.0 | optional: leaving out `stage` runs the stages its kind supports (below) | as 3.6.8, plus `stage: 'both'` |
+| `customRegex`, `customPrompt` guardrails | | yes | **removed** (import fails with 400) | as 3.4.0 | as 3.4.1 | as 3.6.8 |
+| `observationalMemory.windowShares` | | no | yes | as 3.4.0 | as 3.4.1 | as 3.6.8 |
+| Agents API (list, get, update, delete) | no | no | yes, see [`list`, `get`, `delete`](./15-cli-reference#list) | also publish, unpublish, archive | also run, stop, executions, versions, and a skills API | as 3.6.8 |
+| `workflow` tool guardrail | no | no | no | yes | as 3.4.1 | also after a call |
+| `approvalRoute`, `hitlConfigurations` (human review) | no | no | no | yes, off by default | as 3.4.1 | as 3.6.8 |
+| Skill files | `references/*.md` | `references/*.md` | `references/*.md` | any file, binary included | as 3.4.1 | as 3.6.8 |
+| Skill file limits | 20 files, 64K characters each, 256K in all | as 3.0.1 | as 3.0.1 | 500 files, 1 MiB each, 2 MiB in all | as 3.4.1 | as 3.6.8 |
+| Guardrail `response` | no | no | no | no | `block`, `redact` or `approval` | as 3.6.8 |
+| `sandboxEgress`, `responsesApiEnabled` | no | no | no | no | yes | as 3.6.8 |
+| `guardrails.main` (`.modelGuardrail`) | no | no | no | no | no | yes |
+| Slack `chatAllowlist` | no | no | no | no | no | yes |
+| Tool names `find_tools`, `call_tool` refused | no | no | no | no | no | yes |
+
+The n8n 3.7.5 column comes from n8n's source. It hasn't been checked against a 3.7 instance.
 
 n8n 3.4.1 is a larger release than its number suggests. Everything in the table for it was checked by importing into
 n8n Cloud 3.4.1 and exporting again, except human review: that instance has it turned off and refuses such an agent

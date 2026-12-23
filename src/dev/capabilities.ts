@@ -167,6 +167,8 @@ export async function budgetRunOptions(config: AgentConfig, agentId: string, not
 	const budget = config.config?.guardrails?.budget;
 	const tools = config.config?.guardrails?.tools ?? [];
 	if (tools.length) note(`tool guardrails (${tools.length}): not enforced locally`);
+	const main = config.config?.guardrails?.main ?? [];
+	if (main.length) note(`model guardrails (${main.length}): not enforced locally`);
 	if (!budget?.enabled || (budget.sessionCostCapUsd === undefined && budget.monthlyBudgetUsd === undefined)) return undefined;
 	const { createBudgetGuardrail } = await import('@n8n/agents');
 	const ledger = memoryLedger();

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **Target `n8n@3.7.5`**, written from n8n's source and **not yet verified on a 3.7 instance**. The default stays
+  `n8n@3.6.8`.
+  - `.modelGuardrail(…)`: guardrails on what goes into and comes out of the model.
+  - Guardrail `stage: 'both'`, and `workflow` guardrails after a call. A check workflow also receives `stage`.
+  - Slack `chatAllowlist`.
+  - Tools named `find_tools` or `call_tool` are an error, as in n8n.
+- An empty guardrail keyword or a blank guardrail name is an error on every target, as in n8n.
+- `pull` and `Agent.fromPackage` refuse package format 3 (n8n 3.7+, skills with their versions) instead of misreading it.
+
 ## 0.5.1
 
 - Custom tools are always loaded with the zod 3 API, as n8n does, including n8n 3.7 and later, which bundle zod 4.

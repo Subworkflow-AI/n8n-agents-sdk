@@ -9,6 +9,7 @@ import { DEFAULT_TARGET, getTarget, TARGETS, type Target } from '../targets.js';
 import { workflowIdsIn } from '../validate.js';
 import { CredentialRef } from './credential.js';
 import type { CompiledWorkflow } from './workflow.js';
+import { checkPackageFormat } from '../util/package-format.js';
 
 export type AgentBase = {
 	config: AgentConfig;
@@ -34,6 +35,7 @@ type Manifest = {
 export function parsePackage(input: Uint8Array | ArrayBuffer | Record<string, unknown>, rootAgentId?: string): ParsedPackage {
 	const files = input instanceof Uint8Array || input instanceof ArrayBuffer ? readPackage(input) : input;
 	const manifest = (files['manifest.json'] ?? {}) as Manifest;
+	checkPackageFormat(manifest as { packageFormatVersion?: unknown });
 	if (!manifest.agents?.length) throw new Error('The package has no agents');
 	const target: Target = manifest.sourceN8nVersion && `n8n@${manifest.sourceN8nVersion}` in TARGETS ? (`n8n@${manifest.sourceN8nVersion}` as Target) : DEFAULT_TARGET;
 	// Validate before loading: packages can come from anywhere, and their paths and IDs end up in files and code.

@@ -36,6 +36,14 @@ export type Features = {
 	sandboxEgress: boolean;
 	/** `config.responsesApiEnabled`: Microsoft Foundry deployments on the Responses API (3.6+). */
 	responsesApi: boolean;
+	/** `config.guardrails.main`: guardrails on model calls (3.7+). */
+	modelGuardrails: boolean;
+	/** Guardrail `stage: 'both'`, workflow guardrails after a call, and the `stage` a check workflow receives (3.7+). */
+	guardrailStageBoth: boolean;
+	/** Slack `chatAllowlist` (3.7+). */
+	slackAllowlist: boolean;
+	/** `find_tools` and `call_tool` are n8n's own tool names, refused for an agent's tools (3.7+). */
+	reservedToolNames: boolean;
 };
 
 /** The union of every target's features, for types. Kinds removed later stay in, so old sources still type-check. */
@@ -53,6 +61,10 @@ export const LATEST_FEATURES: Features = {
 	guardrailResponse: true,
 	sandboxEgress: true,
 	responsesApi: true,
+	modelGuardrails: true,
+	guardrailStageBoth: true,
+	slackAllowlist: true,
+	reservedToolNames: true,
 };
 
 export const MODEL_REGEX = /^[a-z0-9-]+\/(?:[a-z0-9._:@-]+\/)*[a-z0-9._:@-]+$/i;
@@ -309,6 +321,10 @@ const integrationTypes = [
 	channel('slack', {
 		messagingExperience: z.enum(['assistant', 'agent']).optional(),
 		onlyRespondWhenMentioned: z.boolean().optional(),
+		// 3.7+: who may talk to the agent. Left out: everyone. Empty: no one.
+		chatAllowlist: z
+			.array(z.object({ kind: z.enum(['conversation', 'identity']), id: z.string().min(1).max(128), name: z.string().min(1).max(256) }).strict())
+			.optional(),
 		sessionIdleTimeoutMinutes: idle,
 	}),
 	channel('telegram', {
@@ -364,8 +380,8 @@ const guardrailTarget = z.union([
 ]);
 const guardrailCommon = {
 	id: z.string().regex(REF_ID_REGEX),
-	name: z.string().optional(),
-	stage: z.enum(['before', 'after']).optional(),
+	name: z.string().trim().min(1).optional(),
+	stage: z.enum(['before', 'after', 'both']).optional(), // 'both': 3.7+
 	tools: z.array(guardrailTarget).min(1).optional(),
 	// 3.5+: the human review that `response: 'approval'` sends the flagged call to.
 	approvalConfigurationId: z.string().min(1).optional(),
@@ -380,7 +396,7 @@ const llmGuardrail = <T extends string>(kind: T) =>
 export const LEGACY_GUARDRAIL_KINDS = ['customRegex', 'customPrompt'] as const;
 
 export const toolGuardrail = z.discriminatedUnion('kind', [
-	z.object({ kind: z.literal('keywords'), response: redactable, keywords: z.array(z.string()).min(1), ...guardrailCommon }).strict(),
+	z.object({ kind: z.literal('keywords'), response: redactable, keywords: z.array(z.string().min(1)).min(1), ...guardrailCommon }).strict(),
 	z
 		.object({
 			kind: z.literal('pii'),
@@ -419,6 +435,17 @@ export const toolGuardrail = z.discriminatedUnion('kind', [
 	// or if the workflow fails or takes over 30 s.
 	z.object({ kind: z.literal('workflow'), response: blockable, workflowId: z.string().min(1), ...guardrailCommon }).strict(),
 ]);
+
+/** 3.7+: a check on what goes into or comes out of the model. The tool guardrail kinds, without `tools`. */
+export type ModelGuardrail = ToolGuardrail extends infer G ? (G extends { kind: 'customRegex' | 'customPrompt' } ? never : Omit<G, 'tools'>) : never;
+export const modelGuardrail = z.discriminatedUnion(
+	'kind',
+	toolGuardrail.options
+		.filter((o) => !(LEGACY_GUARDRAIL_KINDS as readonly string[]).includes(o.shape.kind.value))
+		.map((o) => (o as z.AnyZodObject).omit({ tools: true })) as never,
+) as unknown as z.ZodType<ModelGuardrail>;
+
+const RESERVED_TOOL_NAMES = ['find_tools', 'call_tool'];
 
 const budget = z
 	.object({
@@ -469,6 +496,7 @@ export function configSchemas(f: Features) {
 				.object({
 					budget: budget.optional(),
 					tools: (f.toolGuardrails ? z.array(toolGuardrail) : z.array(toolGuardrail).max(0, 'tool guardrails need n8n 3.2 or later')).optional(),
+					...((f.modelGuardrails ? { main: z.array(modelGuardrail).optional() } : {}) as { main: z.ZodOptional<z.ZodArray<typeof modelGuardrail>> }),
 				})
 				.strict()
 				.optional(),
@@ -514,6 +542,8 @@ export function configSchemas(f: Features) {
 			if (dupVs) issue(['vectorStores'], `vector store names clash after "-" → "_": "${dupVs}"`);
 			if ((c.integrations?.filter((i) => i.type === 'n8n_chat').length ?? 0) > 1) issue(['integrations'], 'at most one n8n_chat channel');
 			c.integrations?.forEach((i, n) => {
+				if (i.type === 'slack' && i.settings?.chatAllowlist && !f.slackAllowlist)
+					issue(['integrations', n, 'settings', 'chatAllowlist'], 'needs n8n 3.7 or later');
 				if (i.type === 'telegram' && i.settings?.accessMode === 'private' && !i.settings.allowedUsers?.length)
 					issue(['integrations', n, 'settings', 'allowedUsers'], 'a private Telegram channel needs at least one allowed user');
 				if (i.type === 'teams' && i.settings?.readAllChannelMessages && !i.settings.teamChannels)
@@ -524,22 +554,32 @@ export function configSchemas(f: Features) {
 			const b = c.config?.guardrails?.budget;
 			if (b?.alertThresholdPercent !== undefined && b.monthlyBudgetUsd === undefined)
 				issue(['config', 'guardrails', 'budget', 'alertThresholdPercent'], 'needs monthlyBudgetUsd');
-			const dupGuard = unique(c.config?.guardrails?.tools, (g) => g.id);
-			if (dupGuard) issue(['config', 'guardrails', 'tools'], `guardrail id "${dupGuard}" is used twice`);
-			c.config?.guardrails?.tools?.forEach((g, n) => {
-				const at = ['config', 'guardrails', 'tools', n];
+			if (f.reservedToolNames)
+				c.tools?.forEach((t, n) => {
+					if (t.enabled === false) return;
+					// The name the model sees. n8n replaces other characters in a node tool's name with "_".
+					const name = t.type === 'custom' ? t.id : t.type === 'workflow' ? (t.name ?? t.workflow) : t.name.replace(/[^a-zA-Z0-9_-]+/g, '_');
+					if (RESERVED_TOOL_NAMES.includes(name)) issue(['tools', n], `"${name}" is a tool name n8n 3.7 and later keep for themselves: rename the tool`);
+				});
+			for (const list of ['tools', 'main'] as const) {
+			const guards: (ToolGuardrail | ModelGuardrail)[] = c.config?.guardrails?.[list] ?? [];
+			const dupGuard = unique(guards, (g) => g.id);
+			if (dupGuard) issue(['config', 'guardrails', list], `guardrail id "${dupGuard}" is used twice`);
+			guards.forEach((g, n) => {
+				const at = ['config', 'guardrails', list, n];
+				if (g.stage === 'both' && !f.guardrailStageBoth) issue([...at, 'stage'], '"both" needs n8n 3.7 or later: leave it out, or use "before" or "after"');
 				if (!f.legacyGuardrailKinds && (LEGACY_GUARDRAIL_KINDS as readonly string[]).includes(g.kind))
 					issue([...at, 'kind'], `"${g.kind}" tool guardrails were removed in n8n 3.4 (import fails with 400)`);
 				if (!f.guardrailScopeOptional) {
 					if (g.stage === undefined) issue([...at, 'stage'], 'required before n8n 3.3 ("before" or "after")');
-					if (g.tools === undefined) issue([...at, 'tools'], 'required before n8n 3.3 (at least one tool)');
+					if (!('tools' in g) || g.tools === undefined) issue([...at, 'tools'], 'required before n8n 3.3 (at least one tool)');
 				}
 				if (g.kind === 'workflow') {
 					if (!f.workflowGuardrail) issue([...at, 'kind'], '"workflow" tool guardrails need n8n 3.4.1 or later');
-					if (g.stage === 'after') issue([...at, 'stage'], 'a workflow guardrail only runs before the tool call');
+					if (g.stage === 'after' && !f.guardrailStageBoth) issue([...at, 'stage'], 'a workflow guardrail only runs before the tool call until n8n 3.7');
 				}
 				if (g.kind === 'pii' && g.type === 'selected' && !g.entities?.length)
-					issue(['config', 'guardrails', 'tools', n, 'entities'], 'required when type is "selected"');
+					issue([...at, 'entities'], 'required when type is "selected"');
 				if (!f.guardrailResponse) {
 					if (g.response !== undefined) issue([...at, 'response'], 'needs n8n 3.5 or later');
 					if (g.approvalConfigurationId !== undefined) issue([...at, 'approvalConfigurationId'], 'needs n8n 3.5 or later');
@@ -550,6 +590,7 @@ export function configSchemas(f: Features) {
 					else if (review.method === 'channel') issue([...at, 'approvalConfigurationId'], 'must be a workflow review: a channel review cannot receive guardrail flags');
 				} else if (g.approvalConfigurationId !== undefined) issue([...at, 'approvalConfigurationId'], 'only applies when response is "approval"');
 			});
+			}
 			const reviews = c.hitlConfigurations ?? [];
 			const dupReview = unique(reviews, (r) => r.id);
 			if (dupReview) issue(['hitlConfigurations'], `human review id "${dupReview}" is used twice`);
@@ -567,7 +608,7 @@ export function configSchemas(f: Features) {
 					for (const id of route.configurationIds) if (!known.has(id)) issue([key, n, 'approvalRoute'], `no human review "${id}" in hitlConfigurations`);
 				});
 		});
-		return { agentConfig, integration, mcpServer, vectorStore, toolRef, toolGuardrail };
+		return { agentConfig, integration, mcpServer, vectorStore, toolRef, toolGuardrail, modelGuardrail };
 }
 
 // Types are the union over all versions (the latest feature set); per-version checks happen at validation.

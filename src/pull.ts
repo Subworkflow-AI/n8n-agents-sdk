@@ -9,6 +9,7 @@ import type { AgentConfig, Integration, McpServer, ToolRef } from './schema/conf
 import type { CustomToolBody, SkillBody, TaskBody } from './schema/package.js';
 import { DEFAULT_TARGET, getTarget, TARGETS } from './targets.js';
 import { agentSlug, skillSlug } from './util/ids.js';
+import { checkPackageFormat } from './util/package-format.js';
 
 type Json = Record<string, unknown>;
 type PackageAgentFile = {
@@ -95,6 +96,7 @@ function readParts(files: Record<string, unknown>) {
  */
 export function pullPackage(files: Record<string, unknown>, options: { rootAgentId?: string } = {}): PullResult {
 	const { manifest, agents, skills, workflows, credentials, bad } = readParts(files);
+	checkPackageFormat(manifest as { packageFormatVersion?: unknown });
 	if (!agents.length) throw new Error('The package has no agents');
 	// Validate before turning anything into code or file names: the schemas pin down IDs, paths and value types.
 	const { schema } = getTarget(manifest.sourceN8nVersion && `n8n@${manifest.sourceN8nVersion}` in TARGETS ? `n8n@${manifest.sourceN8nVersion}` : DEFAULT_TARGET);
@@ -312,12 +314,15 @@ export function pullPackage(files: Record<string, unknown>, options: { rootAgent
 			if (rc.sandboxEgress !== undefined) chain.push(`.sandboxEgress(${bool(rc.sandboxEgress, 'sandboxEgress')})`);
 			if (rc.responsesApiEnabled !== undefined) chain.push(`.responsesApi(${bool(rc.responsesApiEnabled, 'responsesApiEnabled')})`);
 			if (rc.guardrails?.budget) chain.push(`.budget(${lit(rc.guardrails.budget, 2)})`);
-			for (const g of rc.guardrails?.tools ?? []) {
+			for (const [method, g] of [
+				...(rc.guardrails?.tools ?? []).map((x) => ['guardrail', x] as const),
+				...(rc.guardrails?.main ?? []).map((x) => ['modelGuardrail', x] as const),
+			]) {
 				if (g.kind === 'workflow' && Object.hasOwn(workflows, g.workflowId)) {
 					const { workflowId, ...rest } = g;
 					const fields = Object.entries(rest).map(([k, val]) => `${key(k)}: ${lit(val, 2)}`);
-					chain.push(`.guardrail({ ${fields.join(', ')}, workflow: ${wfVar(workflowId)} })`);
-				} else chain.push(`.guardrail(${lit(g, 2)})`);
+					chain.push(`.${method}({ ${fields.join(', ')}, workflow: ${wfVar(workflowId)} })`);
+				} else chain.push(`.${method}(${lit(g, 2)})`);
 			}
 			const webSearchRaw = rc.webSearch && !rc.webSearch.enabled && Object.keys(rc.webSearch).length > 1;
 			if (!webSearchRaw) done('config');
