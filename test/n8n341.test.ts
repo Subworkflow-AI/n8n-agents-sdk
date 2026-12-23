@@ -55,7 +55,7 @@ const messages = async (a: Agent, level = 'error') => validatePackage(await a.bu
 describe('n8n@3.4.1: workflow guardrails and approval routes', () => {
 	const guarded = (target?: Target) => base(target).guardrail({ kind: 'workflow', id: 'check1', workflow: check });
 
-	it('is the default target', () => assert.equal(DEFAULT_TARGET, 'n8n@3.4.1'));
+	it('is the default target', () => assert.equal(DEFAULT_TARGET, 'n8n@3.6.8'));
 
 	it('packages the check workflow and wires its ID', async () => {
 		const pkg = await guarded().build();

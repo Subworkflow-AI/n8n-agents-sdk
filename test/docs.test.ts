@@ -47,16 +47,16 @@ const cli = (...args: string[]) =>
 describe('docs: 01 getting started', () => {
 	it('n8n-agents validate and push --dry-run accept agent.ts', () => {
 		const agent = 'docs/examples/getting-started/agent.ts';
-		assert.match(cli('validate', agent), /^Valid for n8n@3\.4\.1:\n {2}Front desk \([A-Za-z0-9]{16}\): 0 custom tool/);
+		assert.match(cli('validate', agent), /^Valid for n8n@3\.6\.8:\n {2}Front desk \([A-Za-z0-9]{16}\): 0 custom tool/);
 		assert.match(cli('push', agent, '--dry-run'), /Dry run: package is \d+ bytes, not imported\./);
 	});
 
 	it('build.ts writes a valid package for the Front desk agent', () => {
 		const { stdout, cwd } = run('getting-started/build.ts');
-		assert.match(stdout, /^Built Front desk \([A-Za-z0-9]{16}\) for n8n@3\.4\.1$/m);
+		assert.match(stdout, /^Built Front desk \([A-Za-z0-9]{16}\) for n8n@3\.6\.8$/m);
 		const files = readPackage(readFileSync(path.join(cwd, 'front-desk.n8np')));
 		const manifest = files['manifest.json'] as { sourceN8nVersion: string; agents: { target: string }[] };
-		assert.equal(manifest.sourceN8nVersion, '3.4.1');
+		assert.equal(manifest.sourceN8nVersion, '3.6.8');
 		const agent = files[`${manifest.agents[0]!.target}/agent.json`] as { config: { instructions: string } };
 		assert.match(agent.config.instructions, /opening hours/);
 	});
@@ -210,7 +210,7 @@ describe('docs: 09 validation and packages', () => {
 	it('n8n-agents inspect lists a package and validates it', () => {
 		const out = path.join(work, 'shouter.n8np');
 		cli('build', 'docs/examples/workflows/agent.ts', '-o', out);
-		assert.match(cli('inspect', out), /^Package from n8n 3\.4\.1; checking against n8n@3\.4\.1\n {2}manifest\.json\n[\s\S]*workflows\/shout-cHw58fqFePdWn9AN\/workflow\.json[\s\S]*Valid package\./);
+		assert.match(cli('inspect', out), /^Package from n8n 3\.6\.8; checking against n8n@3\.6\.8\n {2}manifest\.json\n[\s\S]*workflows\/shout-cHw58fqFePdWn9AN\/workflow\.json[\s\S]*Valid package\./);
 	});
 });
 

@@ -21,7 +21,7 @@ n8n runs custom tools in a sandbox, so the file must follow its rules. `validate
 - **No Node APIs.** `process`, `Buffer` and `node:` modules aren't there (a warning).
 - **Short.** Each call has 5 seconds and 32 MB.
 
-Match `@n8n/agents` and `zod` to the versions your n8n bundles (n8n 3.4.1: `@n8n/agents` 1.4.1 and
+Match `@n8n/agents` and `zod` to the versions your n8n bundles (n8n 3.6.8: `@n8n/agents` 1.6.6 and
 `zod` 3.25.76) so the schemas the SDK reads are the ones n8n sees.
 
 `n8n-agents dev --sandbox` runs your tools under the same rules on your machine. See
@@ -61,7 +61,7 @@ customTool('./tools/refund.ts').requireApproval()
 customTool('./tools/old.ts').enabled(false)
 ```
 
-On n8n 3.4.1, `approvalRoute` says who approves. `{ type: 'conversation' }` is the person in the chat:
+From n8n 3.4.1, `approvalRoute` says who approves. `{ type: 'conversation' }` is the person in the chat:
 
 ```ts
 nodeTool({ …, requireApproval: true, approvalRoute: { type: 'conversation' } })
@@ -70,7 +70,7 @@ mcp('docs').url('…').approvalRoute({ type: 'conversation' })
 
 ### Human review
 
-n8n 3.4.1 can also send an approval to other people, after the person in the chat confirms: through a decision
+n8n 3.4.1 and later can also send an approval to other people, after the person in the chat confirms: through a decision
 workflow, or a Slack, Telegram or Discord message. It's **off by default**: the instance needs `human-review` in
 `N8N_AGENTS_MODULES`, and without it the import fails with 422, "Human review is not enabled on this instance".
 

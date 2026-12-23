@@ -1,15 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
-- **Target `n8n@3.6.8`.** Import, export, publish and a run are verified on n8n Cloud 3.6.8, except `response: 'approval'`,
-  whose shape is read from n8n. The default stays `n8n@3.4.1` for now.
+- **Target `n8n@3.6.8`**, now the default. Import, export, publish and a run are verified on n8n Cloud 3.6.8,
+  except `response: 'approval'`, whose shape is read from n8n. The default moved from `n8n@3.4.1`: for an older
+  instance, set `.target(…)`.
   - Tool guardrail `response` (`block`, `redact`, `approval`) and `approvalConfigurationId`.
   - `.sandboxEgress()` and `.responsesApi()` (Microsoft Foundry deployments).
 - Agent runs (n8n 3.5+): `runAgent`, `stopAgentExecution`, `listAgentExecutions`, `listAgentVersions`,
   `getAgentVersion`, and the CLI commands `run`, `stop`, `executions` and `versions`.
 - Skills API (n8n 3.6+): `listSkills`, `getSkill`, `createSkill`, `updateSkill`, `deleteSkill`, and the CLI commands
   `skills`, `get-skill` and `delete-skill`.
+- Examples and docs use the `n8n@3.6.8` target, with `@n8n/agents` 1.6.6 and `@n8n/workflow-sdk` 1.6.3.
 - `inspect` accepts package format 2, which n8n 3.5+ writes for packages with preferences or separately selected skills.
 
 ## 0.4.0

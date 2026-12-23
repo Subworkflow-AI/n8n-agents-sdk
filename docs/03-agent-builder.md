@@ -10,7 +10,7 @@ own settings. Tools, skills, schedules and sub-agents have their own pages.
 | Method | What it sets |
 |---|---|
 | `.id('SupportTriage001')` | The agent's ID: exactly 16 letters or digits. Default: derived from the name. |
-| `.target('n8n@3.4.1')` | The n8n version to build for. Default: the newest tested version. |
+| `.target('n8n@3.6.8')` | The n8n version to build for. Default: the newest tested version. |
 | `.description(text)` | The description shown in n8n. |
 | `.icon(name, gradient?)` | The icon and its background: `{ from, to }` colours as `#RRGGBB`, optional `angle` (0–359). n8n's default icon is `robot`. |
 | `.availableInMCP()` | Lists the agent on the instance's MCP server. |
@@ -59,7 +59,7 @@ spent `monthlyBudgetUsd` this month. It finishes with a guardrail stop (`budget.
 URLs, an LLM check, or a workflow). Tool guardrails need n8n 3.2 or later. On 3.2.2, n8n checks them
 when you publish but doesn't apply them when the agent runs, so don't rely on them yet.
 
-On n8n 3.4.1 a guardrail can also be a workflow of your own, run before each covered call:
+From n8n 3.4.1 a guardrail can also be a workflow of your own, run before each covered call:
 
 ```ts
 .guardrail({ kind: 'workflow', id: 'policy', workflow: checkWorkflow, publish: true })

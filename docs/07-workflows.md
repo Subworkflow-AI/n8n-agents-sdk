@@ -11,7 +11,7 @@ and the SDK packages it with the agent, so one import creates or updates both.
 
 :::
 
-Install `@n8n/workflow-sdk` at the version your n8n bundles (n8n 3.4.1: `1.4.1`).
+Install `@n8n/workflow-sdk` at the version your n8n bundles (n8n 3.6.8: `1.6.3`).
 
 ## What the SDK does with the workflow
 
@@ -35,7 +35,7 @@ Install `@n8n/workflow-sdk` at the version your n8n bundles (n8n 3.4.1: `1.4.1`)
 
 This example was imported and published on n8n Cloud 3.2.2: one import created the workflow and the agent.
 
-On n8n 3.4.1 workflows also serve as [tool guardrails](./03-agent-builder#limits) and as
+From n8n 3.4.1 workflows also serve as [tool guardrails](./03-agent-builder#limits) and as
 [human review](./04-tools#human-review) decisions. They're packaged the same way.
 
 ## n8n's rules
